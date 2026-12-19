@@ -1,0 +1,209 @@
+================================================================================
+DAY 1 - FINAL PROJECT AUDIT AND VERIFICATION REPORT
+================================================================================
+Audit Timestamp : 2026-12-19 16:15 IST
+Repository      : https://github.com/Adiitya09/Mutual-Fund-Analytics-Pipeline.git
+Branch          : main
+Original Commit : 05fc3a3e77c5d3a7fec2b2bbd7e411033f96b5fb ("Day 1: Data ingestion complete")
+Corrections Hash: e2a79772079439527efc101731ca449b6089fc49 ("Day 1: Final audit corrections")
+Audited By      : Senior Data Engineer & Code Reviewer
+
+--------------------------------------------------------------------------------
+A. ASSIGNMENT CHECKLIST (ALL 8 ORIGINAL TASKS)
+--------------------------------------------------------------------------------
+1. Project Inspection & Folder Structure .................... PASS
+   - Verified exact required directory names: `data/raw/`, `data/processed/`,
+     `notebooks/`, `sql/`, `dashboard/`, and `reports/`.
+   - Migrated legacy folders (`Notebooks/` -> `notebooks/`, `dashboards/` ->
+     `dashboard/`) and added `.gitkeep` files to `notebooks/`, `sql/`, and
+     `dashboard/`.
+   - Restored `data_ingestion.ipynb` and `HDFC TO 100.json` from Git HEAD
+     (`05fc3a3`); verified all 10 original CSV datasets (`01_*.csv`..`10_*.csv`)
+     remain byte-for-byte unaltered.
+
+2. Dependencies and requirements.txt ........................ PASS
+   - All 9 required packages verified installed and importable:
+     `pandas==2.3.3`, `numpy==2.5.3`, `matplotlib==3.10.6`, `seaborn==0.13.2`,
+     `plotly==7.2.0`, `sqlalchemy==2.0.51`, `requests==2.32.3`, `scipy==1.18.0`,
+     `jupyter==1.1.1`.
+   - Investigated `pip check` exit code 1: caused solely by two unrelated
+     pre-installed user-site OpenCV packages (`opencv-python 4.12.0.88` and
+     `opencv-contrib-python 4.12.0.88`) specifying `numpy<2.3.0,>=2` against
+     existing `numpy 2.5.3`. Existing working versions retained safely.
+
+3. Live NAV Fetching - HDFC Top 100 (125497) ................ PARTIALLY COMPLETE
+   - Engineering pipeline PASS: `live_nav_fetch.py` handles HTTP/network/JSON
+     errors, parses metadata and NAV records, converts dates (`YYYY-MM-DD`) and
+     numeric NAVs, checks nulls/duplicates, saves raw & cleaned CSVs (`3,230`
+     rows, latest NAV `214.3935` on `2026-12-18`), and outputs explicit fields
+     (`requested_scheme_code`, `returned_scheme_code`, `code_match`,
+     `requested_scheme_name`, `returned_scheme_name`, `scheme_mapping_status`).
+   - Unresolved Data Blocker: `https://api.mfapi.in/mf/125497` maps to
+     `SBI SMALL CAP FUND - Direct Plan - Growth` (`SBI Mutual Fund`, ISIN
+     `INF200K01T51`), NOT `HDFC Top 100 Direct` (`SCHEME_MISMATCH`). Authentic
+     API metadata was preserved without substituting AMFI codes.
+
+4. Fetch NAV for Five Additional Mutual Funds ............... PARTIALLY COMPLETE
+   - Engineering pipeline PASS: Reusable functions fetch all 5 target codes
+     (`119551`, `120503`, `118632`, `119092`, `120841`) with isolated error
+     handling, separate raw & processed CSV persistence, and explicit scheme +
+     plan validation statuses.
+   - Unresolved Data Blocker: 4 codes (`119551`, `120503`, `119092`, `120841`)
+     return completely different schemes/AMCs (`SCHEME_MISMATCH`), and `118632`
+     returns Direct Plan on MFAPI vs. Regular Plan in `01_fund_master.csv`
+     (`PLAN_MISMATCH`). Authentic API metadata was preserved.
+
+5. Explore Fund Master Dataset .............................. PASS
+   - `data_ingestion.py` runs cleanly and generates `reports/fund_master_exploration.txt`,
+     matching independent recalculation (`40` schemes, `10` fund houses, `2`
+     categories, `12` sub-categories, `5` risk categories, `0` nulls, `0`
+     duplicate codes, fund house x category and sub-category distributions).
+   - `summarize_raw_datasets()` now prints filename, shape, column names,
+     dtypes, `.head(5)`, total missing values, per-column missingness, duplicate
+     records, per-dataset anomalies, and cross-dataset anomalies for all 10 CSVs.
+
+6. Understand AMFI Scheme Code Structure .................... PASS
+   - `reports/amfi_scheme_code_explanation.txt` accurately documents AMFI code
+     plan/option granularity, NAV retrieval, non-encoded sequential registry
+     structure, ISIN distinction with verified live ISINs, and dataset/API
+     validation results.
+
+7. AMFI Code Data Quality Validation ........................ PASS
+   - `data/processed/amfi_code_validation.csv` and `reports/data_quality_summary.txt`
+     independently verified: `40/40` internal matches between `01_fund_master.csv`
+     and `02_nav_history.csv` (`46,000` rows, `0` missing/unmatched/duplicate/null
+     codes), with live MFAPI discrepancies (`5 SCHEME_MISMATCH`, `1 PLAN_MISMATCH`)
+     documented separately without modifying source datasets.
+
+8. Git Repository and GitHub ................................ PASS
+   - Repository initialized on `main`, remote `origin` points to
+     `https://github.com/Adiitya09/Mutual-Fund-Analytics-Pipeline.git`,
+     existing Day 1 history preserved (`a148926`, `80c4e0f`, `05fc3a3`), and
+     final audit corrections committed as `e2a7977` (`"Day 1: Final audit
+     corrections"`) and pushed cleanly to `origin/main`.
+   - Note: `reports/day1_final_audit_report.txt` was updated in Step 8 after the
+     Step 7 push to record the verified commit hash and push status, so it
+     currently appears as the sole untracked file in `git status`.
+
+--------------------------------------------------------------------------------
+B. DELIVERABLES CHECKLIST
+--------------------------------------------------------------------------------
+1. `data_ingestion.py`  : PASS — Executed with exit code 0; 3 docstrings restored;
+                         prints full profiles, `.head(5)`, missingness,
+                         duplicates, and dataset/cross-dataset anomalies for all
+                         10 CSVs; updates exploration and validation reports.
+2. `live_nav_fetch.py`  : PASS — Executed with exit code 0; fetches all 6 live
+                         endpoints, validates `code_match`, scheme identity, and
+                         plan type, prints all 6 required validation fields, and
+                         persists authentic raw and cleaned CSVs without altering
+                         or substituting codes.
+3. `requirements.txt`   : PASS — All 9 required packages verified installed,
+                         importable, and mutually compatible.
+4. GitHub Repository &  : PASS — `origin/main` verified via `git ls-remote` at
+   Day 1 Commits          `e2a79772079439527efc101731ca449b6089fc49` ("Day 1:
+                         Final audit corrections"), preserving original Day 1
+                         commit `05fc3a3e77c5d3a7fec2b2bbd7e411033f96b5fb`
+                         ("Day 1: Data ingestion complete").
+
+--------------------------------------------------------------------------------
+C. SIX NAV MAPPING VERIFICATION RESULTS (LIVE EXECUTION ON 2026-12-19)
+--------------------------------------------------------------------------------
+Req. Code | Ret. Code | Code Match | Requested Scheme Name | Returned API Scheme Name                                                      | Mapping Status  | Records | Latest Date | Latest NAV
+----------|-----------|------------|-----------------------|-------------------------------------------------------------------------------|-----------------|---------|-------------|-----------
+125497    | 125497    | True       | HDFC Top 100 Direct   | SBI SMALL CAP FUND - Direct Plan - Growth                                     | SCHEME_MISMATCH | 3,230   | 2026-12-18  | 214.3935
+119551    | 119551    | True       | SBI Bluechip          | Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investm | SCHEME_MISMATCH | 3,373   | 2026-12-18  | 107.5600
+120503    | 120503    | True       | ICICI Bluechip        | Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option                       | SCHEME_MISMATCH | 3,445   | 2026-12-18  | 120.0649
+118632    | 118632    | True       | Nippon Large Cap      | Nippon India Large Cap Fund - Direct Plan - Growth Option                     | PLAN_MISMATCH   | 3,436   | 2026-12-18  | 108.0458
+119092    | 119092    | True       | Axis Bluechip         | HDFC Money Market Fund - Direct Plan - Growth Option                          | SCHEME_MISMATCH | 3,702   | 2026-12-18  | 6402.4197
+120841    | 120841    | True       | Kotak Bluechip        | Quant Mid Cap Fund - Direct Plan - Growth Option                              | SCHEME_MISMATCH | 3,439   | 2026-12-18  | 243.6177
+
+--------------------------------------------------------------------------------
+D. DEPENDENCY COMPATIBILITY
+--------------------------------------------------------------------------------
+- Verified imports & versions:
+    pandas==2.3.3, numpy==2.5.3, matplotlib==3.10.6, seaborn==0.13.2,
+    plotly==7.2.0, sqlalchemy==2.0.51, requests==2.32.3, scipy==1.18.0,
+    jupyter==1.1.1
+- OpenCV / NumPy investigation:
+  `pip check` reports exit code 1 for two pre-installed user-site packages
+  (`opencv-python 4.12.0.88` and `opencv-contrib-python 4.12.0.88`, located in
+  `C:\Users\ASUS\AppData\Roaming\Python\Python312\site-packages`) because they
+  declare `numpy<2.3.0,>=2` while global `numpy 2.5.3` is installed. OpenCV is
+  not used anywhere in this project, and all 9 project packages run cleanly with
+  zero mutual conflicts. Safe recommendation: retain global versions unchanged;
+  optionally use an isolated `.venv` with `numpy>=2.0.0,<2.3.0` if zero global
+  `pip check` warnings are required.
+
+--------------------------------------------------------------------------------
+E. FOLDER STRUCTURE VERIFICATION
+--------------------------------------------------------------------------------
+Verified exact project tree:
+- `data/raw/`       : 16 CSVs (10 original unaltered CSVs + 6 live_nav_*_raw.csv)
+- `data/processed/` : 7 CSVs (6 live_nav_*_clean.csv + amfi_code_validation.csv)
+- `notebooks/`      : exists, `.gitkeep` tracked in Git
+- `sql/`            : exists, `.gitkeep` tracked in Git
+- `dashboard/`      : exists, `.gitkeep` tracked in Git
+- `reports/`        : `fund_master_exploration.txt`,
+                      `amfi_scheme_code_explanation.txt`,
+                      `data_quality_summary.txt`,
+                      `day1_final_audit_report.txt`
+- Root files        : `data_ingestion.py`, `live_nav_fetch.py`,
+                      `data_ingestion.ipynb` (restored), `HDFC TO 100.json`
+                      (restored), `requirements.txt`, `.gitignore`, `README.md`
+
+--------------------------------------------------------------------------------
+F. GIT COMMIT HASH & GITHUB PUSH STATUS
+--------------------------------------------------------------------------------
+- Original Day 1 Commit : `05fc3a3e77c5d3a7fec2b2bbd7e411033f96b5fb`
+  ("Day 1: Data ingestion complete") — preserved intact.
+- Final Corrections Commit: `e2a79772079439527efc101731ca449b6089fc49`
+  ("Day 1: Final audit corrections") — pushed to `origin/main`
+  (`05fc3a3..e2a7977 main -> main`).
+- Remote Verification     : `git ls-remote origin` confirms `HEAD` and
+  `refs/heads/main` both point to `e2a79772079439527efc101731ca449b6089fc49`.
+- Working Tree Note       : Only `reports/day1_final_audit_report.txt` is
+  untracked locally because it was updated in Step 8 after Step 7's push to
+  record the final commit hash and push verification.
+
+--------------------------------------------------------------------------------
+G. DATA QUALITY & REMAINING BLOCKERS
+--------------------------------------------------------------------------------
+1. Internal CSV Quality (PASS):
+   - 40/40 codes match between `01_fund_master.csv` and `02_nav_history.csv`
+     (46,000 rows, 0 missing/unmatched/duplicate/null codes).
+   - Preserved dataset anomalies documented by `data_ingestion.py`:
+     * `04_monthly_sip_inflows.csv`: 12 missing `yoy_growth_pct` values (2022)
+       and `new_sip_accounts_lakh` outlier `46.00` in `2025-04`.
+     * `06_industry_folio_count.csv`: 11/21 rows with +/-0.01 rounding diff vs.
+       `total_folios_crore`.
+     * `07_scheme_performance.csv`: `category` column stores sub-categories
+       (e.g., `Large Cap`) rather than `Equity`/`Debt`.
+     * `09_portfolio_holdings.csv`: covers 34 Equity schemes (6 Debt schemes
+       omitted as expected) and `weight_pct` max `38.18`.
+
+2. Critical Remaining Data Integrity Blocker (UNRESOLVED BY DESIGN):
+   - All 6 target AMFI codes (`125497`, `119551`, `120503`, `118632`, `119092`,
+     `120841`) exhibit scheme or plan mapping mismatches between the static
+     assignment labels / `01_fund_master.csv` / `02_nav_history.csv` and the
+     official live MFAPI registry (`5 SCHEME_MISMATCH`, `1 PLAN_MISMATCH`), with
+     divergent overlapping NAV values on `2026-05-29`.
+   - Because source CSVs must not be altered and AMFI codes must not be silently
+     substituted, this upstream data-mapping discrepancy cannot be resolved
+     without mentor/source confirmation of the intended official AMFI codes.
+
+--------------------------------------------------------------------------------
+H. FINAL ASSESSMENT
+--------------------------------------------------------------------------------
+Assessment: NOT READY FOR SUBMISSION
+
+Evidence-Based Rationale:
+All engineering deliverables for Day 1 (`data_ingestion.py`, `live_nav_fetch.py`,
+`requirements.txt`, exact lowercase folder structure with `.gitkeep` files,
+restored `data_ingestion.ipynb` and `HDFC TO 100.json`, exploration/validation
+reports, and verified GitHub pushes including commit `e2a7977`) are complete and
+pass execution checks cleanly. However, a critical upstream data integrity issue
+remains unresolved: 6 out of 6 live MFAPI schemes fail scheme/plan mapping
+validation (`5 SCHEME_MISMATCH`, `1 PLAN_MISMATCH`) against the assignment labels
+and `01_fund_master.csv`, making live-to-master joins invalid until the
+official AMFI scheme codes are reconciled with the project mentor.
+================================================================================
