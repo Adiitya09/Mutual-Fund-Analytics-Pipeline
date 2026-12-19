@@ -125,7 +125,10 @@ def load_base_raw_datasets(
 
     datasets: dict[str, pd.DataFrame] = {}
     for csv_path in csv_files:
-        datasets[csv_path.name] = pd.read_csv(csv_path)
+        try:
+            datasets[csv_path.name] = pd.read_csv(csv_path)
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError) as exc:
+            raise RuntimeError(f"Failed to read raw CSV dataset {csv_path}: {exc}") from exc
     return datasets
 
 
@@ -189,23 +192,172 @@ def identify_dataset_by_role(
     raise ValueError(f"Unsupported dataset role: {role}")
 
 
+def detect_dataset_anomalies(name: str, df: pd.DataFrame) -> list[str]:
+    """Identify dataset-level anomalies without mutating the source DataFrame."""
+    anomalies: list[str] = []
+
+    null_counts = df.isna().sum()
+    for col, cnt in null_counts[null_counts > 0].items():
+        pct = (int(cnt) / len(df) * 100.0) if len(df) else 0.0
+        note = ""
+        if "yoy" in col.lower():
+            date_col = detect_column(df, ("month", "date"))
+            if date_col:
+                null_periods = df.loc[df[col].isna(), date_col].tolist()
+                note = f" (periods: {null_periods[0]}..{null_periods[-1]})" if null_periods else ""
+        anomalies.append(f"Missing values in `{col}`: {int(cnt)} ({pct:.2f}%){note}")
+
+    # Check natural key uniqueness when identifiable columns exist.
+    code_col = detect_column(df, ("amfi_code", "scheme_code"))
+    date_col = detect_column(df, ("date", "month", "transaction_date", "portfolio_date"))
+    if code_col and date_col and "investor_id" not in df.columns and "stock_symbol" not in df.columns:
+        key_dups = int(df.duplicated(subset=[code_col, date_col]).sum())
+        if key_dups > 0:
+            anomalies.append(f"Duplicate ({code_col}, {date_col}) keys: {key_dups}")
+
+    # Check non-negative numeric columns for negative values or sharp spikes.
+    signed_tokens = ("return", "alpha", "drawdown", "inflow", "yoy", "growth", "change")
+    for col in df.select_dtypes(include="number").columns:
+        lcol = col.lower()
+        series = df[col].dropna()
+        if series.empty:
+            continue
+        if not any(tok in lcol for tok in signed_tokens):
+            neg_cnt = int((series < 0).sum())
+            if neg_cnt > 0:
+                anomalies.append(f"Negative values in `{col}`: {neg_cnt} (min={series.min():.4f})")
+        # Detect severe right-tail outliers (> 3x IQR above Q3 when Q3 > Q1).
+        q1, median, q3 = float(series.quantile(0.25)), float(series.median()), float(series.quantile(0.75))
+        iqr = q3 - q1
+        if iqr > 0 and median > 0 and "code" not in lcol and "lumpsum" not in lcol:
+            upper_fence = q3 + 3.0 * iqr
+            extreme = df.loc[df[col] > upper_fence]
+            if not extreme.empty and len(extreme) <= 3:
+                max_val = float(series.max())
+                ctx = ""
+                if date_col and date_col in df.columns:
+                    max_period = df.loc[df[col].idxmax(), date_col]
+                    ctx = f" at {date_col}={max_period}"
+                anomalies.append(
+                    f"Extreme upper outlier(s) in `{col}`: {len(extreme)} row(s) > {upper_fence:.2f} "
+                    f"(max={max_val:.2f} vs median={median:.2f}{ctx})"
+                )
+
+    # Check total vs component column consistency (e.g., folio breakdown).
+    total_cols = [c for c in df.columns if c.lower().startswith("total_")]
+    for tcol in total_cols:
+        suffix = tcol[len("total_"):]
+        part_cols = [
+            c for c in df.columns if c != tcol and c.lower().endswith(suffix.lower())
+        ]
+        if len(part_cols) >= 2:
+            diff = (df[tcol] - df[part_cols].sum(axis=1)).abs()
+            mismatch_cnt = int((diff > 1e-6).sum())
+            if mismatch_cnt > 0:
+                anomalies.append(
+                    f"Component sum vs `{tcol}` rounding/sum diffs in {mismatch_cnt}/{len(df)} rows "
+                    f"(max diff={diff.max():.4f})"
+                )
+
+    return anomalies
+
+
+def detect_cross_dataset_anomalies(datasets: dict[str, pd.DataFrame]) -> list[str]:
+    """Identify cross-dataset schema and coverage anomalies without modifying data."""
+    findings: list[str] = []
+    fm = datasets.get("01_fund_master.csv")
+    sp = datasets.get("07_scheme_performance.csv")
+    it = datasets.get("08_investor_transactions.csv")
+    ph = datasets.get("09_portfolio_holdings.csv")
+
+    if fm is not None and sp is not None and "amfi_code" in fm.columns and "amfi_code" in sp.columns:
+        merged = fm.merge(sp, on="amfi_code", suffixes=("_master", "_perf"))
+        if "category_master" in merged.columns and "category_perf" in merged.columns:
+            cat_diff = int((merged["category_master"] != merged["category_perf"]).sum())
+            if cat_diff > 0:
+                findings.append(
+                    f"`07_scheme_performance.csv` `category` differs from `01_fund_master.csv` `category` "
+                    f"for {cat_diff}/{len(merged)} schemes (performance `category` holds fund-master `sub_category` values)."
+                )
+        if "risk_category" in merged.columns and "risk_grade" in merged.columns:
+            risk_diff = int((merged["risk_category"] != merged["risk_grade"]).sum())
+            findings.append(
+                f"`01_fund_master.csv` (`risk_category`) vs `07_scheme_performance.csv` (`risk_grade`): "
+                f"{len(merged) - risk_diff}/{len(merged)} aligned."
+            )
+
+    if fm is not None and ph is not None and "amfi_code" in fm.columns and "amfi_code" in ph.columns:
+        fm_codes = set(fm["amfi_code"].dropna())
+        ph_codes = set(ph["amfi_code"].dropna())
+        missing_in_ph = sorted(fm_codes - ph_codes)
+        if missing_in_ph:
+            missing_cats = (
+                fm.loc[fm["amfi_code"].isin(missing_in_ph), "category"].value_counts().to_dict()
+                if "category" in fm.columns
+                else {}
+            )
+            findings.append(
+                f"`09_portfolio_holdings.csv` covers {len(ph_codes)}/{len(fm_codes)} schemes; "
+                f"{len(missing_in_ph)} schemes absent ({missing_cats}): {missing_in_ph}."
+            )
+
+    if fm is not None and it is not None and "amfi_code" in fm.columns and "amfi_code" in it.columns:
+        fm_codes = set(fm["amfi_code"].dropna())
+        it_codes = set(it["amfi_code"].dropna())
+        orphan_tx = sorted(it_codes - fm_codes)
+        if orphan_tx:
+            findings.append(
+                f"`08_investor_transactions.csv` contains {len(orphan_tx)} AMFI code(s) absent from fund master: {orphan_tx}."
+            )
+        else:
+            findings.append(
+                f"`08_investor_transactions.csv` covers all {len(it_codes)}/{len(fm_codes)} fund master AMFI codes with 0 orphans."
+            )
+
+    return findings
+
+
 def summarize_raw_datasets(
     datasets: dict[str, pd.DataFrame],
     logger: logging.Logger,
 ) -> None:
-    """Print concise ingestion profile summaries for all loaded raw CSV datasets."""
+    """Print detailed ingestion profiles, heads, missingness, duplicates, and anomalies."""
     logger.info("Loaded %d raw CSV datasets from %s", len(datasets), RAW_DATA_DIR.relative_to(PROJECT_ROOT))
     print("\n" + "=" * 90)
     print("RAW DATASET INGESTION OVERVIEW")
     print("=" * 90)
     for name, df in datasets.items():
-        total_nulls = int(df.isna().sum().sum())
+        null_by_col = df.isna().sum()
+        total_nulls = int(null_by_col.sum())
         dup_rows = int(df.duplicated().sum())
-        cols_preview = ", ".join(f"{c} ({dt})" for c, dt in df.dtypes.items())
-        print(
-            f"- {name}: shape={df.shape}, total_nulls={total_nulls}, duplicate_rows={dup_rows}"
-        )
-        print(f"  columns: {cols_preview}")
+        anomalies = detect_dataset_anomalies(name, df)
+
+        print(f"\n--- Dataset: {name} ---")
+        print(f"Shape           : {df.shape}")
+        print(f"Columns ({df.shape[1]})    : {list(df.columns)}")
+        print("Data types:")
+        for col, dtype in df.dtypes.items():
+            print(f"  - {col:<28}: {dtype}")
+        print(f"Total missing values : {total_nulls}")
+        print("Missing values per column:")
+        for col, cnt in null_by_col.items():
+            print(f"  - {col:<28}: {int(cnt)}")
+        print(f"Duplicate records    : {dup_rows}")
+        print("Anomalies detected   :")
+        if anomalies:
+            for item in anomalies:
+                print(f"  * {item}")
+        else:
+            print("  * None detected")
+        print("First 5 rows (.head()):")
+        print(df.head(5).to_string())
+
+    cross_anomalies = detect_cross_dataset_anomalies(datasets)
+    print("\n" + "-" * 90)
+    print("CROSS-DATASET ANOMALY OBSERVATIONS")
+    print("-" * 90)
+    for item in cross_anomalies:
+        print(f"  * {item}")
 
 
 def explore_fund_master(

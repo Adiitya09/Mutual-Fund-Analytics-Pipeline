@@ -142,6 +142,144 @@ def fetch_scheme_payload(
     return payload
 
 
+def load_fund_master_reference(
+    raw_dir: Path = RAW_DATA_DIR,
+) -> dict[str, dict[str, str]]:
+    """Optionally load `01_fund_master.csv` read-only for scheme/plan cross-checking."""
+    master_path = raw_dir / "01_fund_master.csv"
+    if not master_path.exists():
+        return {}
+    try:
+        df = pd.read_csv(master_path)
+    except Exception:
+        return {}
+    if "amfi_code" not in df.columns:
+        return {}
+
+    lookup: dict[str, dict[str, str]] = {}
+    for _, row in df.iterrows():
+        code = str(row.get("amfi_code", "")).strip()
+        if code.endswith(".0"):
+            code = code[:-2]
+        if code:
+            lookup[code] = {
+                "scheme_name": str(row.get("scheme_name", "")).strip(),
+                "fund_house": str(row.get("fund_house", "")).strip(),
+                "plan": str(row.get("plan", "")).strip(),
+            }
+    return lookup
+
+
+def _extract_identity_tokens(text: str) -> set[str]:
+    """Tokenize scheme text into distinctive AMC/strategy terms."""
+    import re
+
+    stopwords = {
+        "fund",
+        "plan",
+        "growth",
+        "regular",
+        "direct",
+        "option",
+        "idcw",
+        "dividend",
+        "re",
+        "investment",
+        "reinvestment",
+        "payout",
+        "india",
+        "mutual",
+        "mf",
+        "scheme",
+    }
+    normalized = text.lower().replace("pru ", "prudential ").replace("absl", "aditya birla sun life")
+    tokens = set(re.findall(r"[a-z0-9]+", normalized)) - stopwords
+    if "bluechip" in tokens:
+        tokens.update({"large", "cap"})
+    return tokens
+
+
+def _extract_plan_tag(text: str) -> str:
+    """Detect Regular vs Direct plan marker from scheme name or plan text."""
+    lowered = text.lower()
+    if "direct" in lowered:
+        return "direct"
+    if "regular" in lowered:
+        return "regular"
+    return ""
+
+
+def validate_scheme_mapping(
+    requested_code: str,
+    returned_code: str,
+    requested_name: str,
+    returned_name: str,
+    master_entry: dict[str, str] | None = None,
+) -> tuple[bool, str, str]:
+    """Validate returned AMFI code, scheme identity, and plan type.
+
+    Returns:
+        Tuple of (code_match, scheme_mapping_status, mapping_note).
+        Allowed statuses: MATCH, PLAN_MISMATCH, SCHEME_MISMATCH, CODE_MISMATCH.
+    """
+    req_code = str(requested_code).strip()
+    ret_code = str(returned_code).strip()
+    if req_code.endswith(".0"):
+        req_code = req_code[:-2]
+    if ret_code.endswith(".0"):
+        ret_code = ret_code[:-2]
+
+    code_match = bool(ret_code) and (req_code == ret_code)
+    if not code_match:
+        return (
+            False,
+            "CODE_MISMATCH",
+            f"Requested code {req_code!r} != API meta.scheme_code {ret_code!r}",
+        )
+
+    req_tokens = _extract_identity_tokens(requested_name)
+    ret_tokens = _extract_identity_tokens(returned_name)
+
+    # First distinctive word in requested label identifies the target AMC/brand.
+    import re
+
+    brand_candidates = [
+        tok
+        for tok in re.findall(r"[a-z0-9]+", requested_name.lower())
+        if tok not in {"mutual", "fund", "mf"}
+    ]
+    brand_token = brand_candidates[0] if brand_candidates else ""
+    if brand_token and brand_token not in ret_tokens:
+        return (
+            True,
+            "SCHEME_MISMATCH",
+            f"AMFI code matches ({ret_code}), but expected AMC/brand '{brand_token}' differs from '{returned_name}'",
+        )
+
+    overlap = req_tokens & ret_tokens
+    if len(overlap) < 2:
+        return (
+            True,
+            "SCHEME_MISMATCH",
+            f"AMFI code matches ({ret_code}), but expected scheme '{requested_name}' differs from '{returned_name}'",
+        )
+
+    # Validate plan consistency using explicit request text first, then fund master reference.
+    expected_plan = _extract_plan_tag(requested_name)
+    if not expected_plan and master_entry:
+        expected_plan = _extract_plan_tag(master_entry.get("plan", "") or master_entry.get("scheme_name", ""))
+    returned_plan = _extract_plan_tag(returned_name)
+
+    if expected_plan and returned_plan and expected_plan != returned_plan:
+        return (
+            True,
+            "PLAN_MISMATCH",
+            f"AMFI code and scheme match ({ret_code}), but expected {expected_plan.title()} plan vs API '{returned_name}' ({returned_plan.title()})",
+        )
+
+    return True, "MATCH", "AMFI code, scheme identity, and plan match"
+
+
 def parse_scheme_response(
     payload: dict[str, Any],
     requested_code: str,
@@ -150,13 +288,16 @@ def parse_scheme_response(
 
     Args:
         payload: JSON dictionary returned by MFAPI.
-        requested_code: Requested AMFI scheme code used as fallback metadata.
+        requested_code: Requested AMFI scheme code for error context only.
 
     Returns:
         Tuple of (metadata dictionary, raw DataFrame preserving raw API strings).
     """
     raw_meta = payload.get("meta", {})
-    scheme_code = str(raw_meta.get("scheme_code") or requested_code).strip()
+    raw_meta_code = raw_meta.get("scheme_code")
+    scheme_code = "" if raw_meta_code is None else str(raw_meta_code).strip()
+    if scheme_code.endswith(".0"):
+        scheme_code = scheme_code[:-2]
     scheme_name = str(raw_meta.get("scheme_name") or "").strip()
     fund_house = str(raw_meta.get("fund_house") or "").strip()
     scheme_category = str(raw_meta.get("scheme_category") or "").strip()
@@ -175,11 +316,13 @@ def parse_scheme_response(
     records = payload.get("data", [])
     raw_df = pd.DataFrame(records)
     if raw_df.empty or "date" not in raw_df.columns or "nav" not in raw_df.columns:
-        raise MFAPIError(f"API 'data' payload lacks required 'date'/'nav' columns for {scheme_code}")
+        raise MFAPIError(
+            f"API 'data' payload lacks required 'date'/'nav' columns for requested {requested_code}"
+        )
 
     raw_df = raw_df[["date", "nav"]].copy()
     raw_df.insert(0, "scheme_name", scheme_name)
-    raw_df.insert(0, "scheme_code", scheme_code)
+    raw_df.insert(0, "scheme_code", scheme_code or requested_code)
     raw_df["fund_house"] = fund_house
     raw_df["scheme_category"] = scheme_category
     raw_df["scheme_type"] = scheme_type
@@ -246,6 +389,7 @@ def process_scheme(
     processed_dir: Path,
     session: requests.Session,
     logger: logging.Logger,
+    master_lookup: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Fetch, validate, clean, and save raw and processed CSVs for one scheme."""
     raw_path = raw_dir / f"live_nav_{target.amfi_code}_raw.csv"
@@ -269,22 +413,29 @@ def process_scheme(
         latest_date = str(latest_row["date"])
         latest_nav = float(latest_row["nav"])
 
-        # Highlight when the API's official scheme name differs from the prompt label.
-        name_mismatch = (
-            target.requested_label.lower().split()[0] not in metadata["scheme_name"].lower()
+        master_entry = (master_lookup or {}).get(target.amfi_code)
+        code_match, mapping_status, mapping_note = validate_scheme_mapping(
+            requested_code=target.amfi_code,
+            returned_code=metadata["scheme_code"],
+            requested_name=target.requested_label,
+            returned_name=metadata["scheme_name"],
+            master_entry=master_entry,
         )
-        if name_mismatch:
+
+        if mapping_status != "MATCH":
             logger.warning(
-                "Code %s: Requested label '%s' differs from API scheme_name '%s' (%s)",
+                "Code %s [%s]: %s",
                 target.amfi_code,
-                target.requested_label,
-                metadata["scheme_name"],
-                metadata["fund_house"],
+                mapping_status,
+                mapping_note,
             )
 
         logger.info(
-            "Fetched %s | API Name: %s | Records: %d raw / %d clean | Missing/Invalid dropped: %d | Duplicates removed: %d | Latest NAV: %.4f on %s",
+            "Fetched %s (returned=%s, code_match=%s, mapping=%s) | API Name: %s | Records: %d raw / %d clean | Missing/Invalid dropped: %d | Duplicates removed: %d | Latest NAV: %.4f on %s",
+            target.amfi_code,
             metadata["scheme_code"],
+            code_match,
+            mapping_status,
             metadata["scheme_name"],
             stats["raw_records"],
             stats["clean_records"],
@@ -295,11 +446,13 @@ def process_scheme(
         )
 
         return {
-            "amfi_code": metadata["scheme_code"],
-            "requested_label": target.requested_label,
-            "api_scheme_name": metadata["scheme_name"],
+            "requested_scheme_code": target.amfi_code,
+            "returned_scheme_code": metadata["scheme_code"],
+            "code_match": code_match,
+            "requested_scheme_name": target.requested_label,
+            "returned_scheme_name": metadata["scheme_name"],
+            "scheme_mapping_status": mapping_status,
             "api_fund_house": metadata["fund_house"],
-            "status": "SUCCESS",
             "records_fetched": stats["raw_records"],
             "records_cleaned": stats["clean_records"],
             "dropped_invalid_rows": stats["dropped_invalid_rows"],
@@ -308,6 +461,7 @@ def process_scheme(
             "latest_nav": latest_nav,
             "raw_file": str(raw_path.relative_to(PROJECT_ROOT)),
             "processed_file": str(clean_path.relative_to(PROJECT_ROOT)),
+            "mapping_note": mapping_note,
             "error": "",
         }
     except Exception as exc:
@@ -318,11 +472,13 @@ def process_scheme(
             exc,
         )
         return {
-            "amfi_code": target.amfi_code,
-            "requested_label": target.requested_label,
-            "api_scheme_name": "",
+            "requested_scheme_code": target.amfi_code,
+            "returned_scheme_code": "",
+            "code_match": False,
+            "requested_scheme_name": target.requested_label,
+            "returned_scheme_name": "",
+            "scheme_mapping_status": "API_ERROR",
             "api_fund_house": "",
-            "status": "FAILED",
             "records_fetched": 0,
             "records_cleaned": 0,
             "dropped_invalid_rows": 0,
@@ -331,6 +487,7 @@ def process_scheme(
             "latest_nav": None,
             "raw_file": "",
             "processed_file": "",
+            "mapping_note": str(exc),
             "error": str(exc),
         }
 
@@ -340,9 +497,10 @@ def fetch_all_schemes(
     raw_dir: Path = RAW_DATA_DIR,
     processed_dir: Path = PROCESSED_DATA_DIR,
 ) -> list[dict[str, Any]]:
-    """Fetch NAV histories for all configured schemes and print a summary."""
+    """Fetch NAV histories for all configured schemes and print a validation summary."""
     logger = configure_logger()
     session = build_http_session()
+    master_lookup = load_fund_master_reference(raw_dir=raw_dir)
     results: list[dict[str, Any]] = []
 
     try:
@@ -353,38 +511,53 @@ def fetch_all_schemes(
                 processed_dir=processed_dir,
                 session=session,
                 logger=logger,
+                master_lookup=master_lookup,
             )
             results.append(result)
     finally:
         session.close()
 
     summary_df = pd.DataFrame(results)
-    successful = [r for r in results if r["status"] == "SUCCESS"]
-    failed = [r for r in results if r["status"] != "SUCCESS"]
+    api_fetched = [r for r in results if r["scheme_mapping_status"] != "API_ERROR"]
+    api_failed = [r for r in results if r["scheme_mapping_status"] == "API_ERROR"]
+    status_counts = summary_df["scheme_mapping_status"].value_counts().to_dict()
 
-    print("\n" + "=" * 90)
-    print("LIVE NAV FETCH SUMMARY")
-    print("=" * 90)
+    print("\n" + "=" * 120)
+    print("LIVE NAV FETCH & MAPPING VALIDATION SUMMARY")
+    print("=" * 120)
     display_cols = [
-        "amfi_code",
-        "requested_label",
-        "api_scheme_name",
-        "status",
+        "requested_scheme_code",
+        "returned_scheme_code",
+        "code_match",
+        "requested_scheme_name",
+        "returned_scheme_name",
+        "scheme_mapping_status",
         "records_fetched",
-        "records_cleaned",
         "latest_nav_date",
         "latest_nav",
     ]
     print(summary_df[display_cols].to_string(index=False))
-    print("-" * 90)
+    print("-" * 120)
     print(
-        f"Total requested: {len(results)} | Successful: {len(successful)} | Failed: {len(failed)}"
+        f"Total requested: {len(results)} | API responses retrieved: {len(api_fetched)} | "
+        f"API errors: {len(api_failed)} | Mapping status breakdown: {status_counts}"
     )
-    if failed:
-        print("\nFailed requests:")
-        for item in failed:
-            print(f"  - {item['amfi_code']} ({item['requested_label']}): {item['error']}")
-    print("=" * 90)
+    if api_failed:
+        print("\nAPI errors:")
+        for item in api_failed:
+            print(
+                f"  - {item['requested_scheme_code']} ({item['requested_scheme_name']}): {item['error']}"
+            )
+    discrepant = [
+        r for r in api_fetched if r["scheme_mapping_status"] != "MATCH"
+    ]
+    if discrepant:
+        print("\nScheme mapping discrepancies detected (authentic API metadata preserved):")
+        for item in discrepant:
+            print(
+                f"  - {item['requested_scheme_code']} [{item['scheme_mapping_status']}]: {item['mapping_note']}"
+            )
+    print("=" * 120)
 
     return results
 
@@ -392,8 +565,8 @@ def fetch_all_schemes(
 def main() -> int:
     """Entry point for CLI execution."""
     results = fetch_all_schemes()
-    successful_count = sum(1 for r in results if r["status"] == "SUCCESS")
-    return 0 if successful_count > 0 else 1
+    retrieved_count = sum(1 for r in results if r["scheme_mapping_status"] != "API_ERROR")
+    return 0 if retrieved_count > 0 else 1
 
 
 if __name__ == "__main__":
