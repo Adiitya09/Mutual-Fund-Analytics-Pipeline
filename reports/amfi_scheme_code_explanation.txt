@@ -1,0 +1,141 @@
+================================================================================
+AMFI SCHEME CODE STRUCTURE & DATASET VALIDATION REPORT
+================================================================================
+
+1. WHAT AN AMFI SCHEME CODE IDENTIFIES
+--------------------------------------------------------------------------------
+An AMFI (Association of Mutual Funds in India) Scheme Code is a unique numeric
+identifier assigned by AMFI to every distinct mutual fund scheme variant offered
+by Indian Asset Management Companies (AMCs).
+
+Crucially, an AMFI code does NOT identify only a parent fund strategy at the
+umbrella level—it identifies a specific purchasable scheme option defined by:
+  - Asset Management Company (Fund House)
+  - Scheme Name / Investment Strategy
+  - Plan Type (Regular Plan vs. Direct Plan)
+  - Option / Sub-option (Growth, IDCW Payout, IDCW Reinvestment, Bonus, etc.)
+
+Because each plan/option combination maintains its own Net Asset Value (NAV),
+each variant receives its own distinct AMFI scheme code.
+
+2. HOW AMFI CODES ARE USED TO RETRIEVE MUTUAL FUND NAV DATA
+--------------------------------------------------------------------------------
+AMFI publishes daily end-of-day NAVs for all active Indian mutual fund schemes
+through its official feed (https://www.amfiindia.com/spages/NAVAll.txt), where
+each line is keyed by `Scheme Code`.
+
+Downstream data providers and APIs such as MFAPI index directly on the AMFI
+scheme code via REST endpoints of the form:
+  https://api.mfapi.in/mf/<amfi_code>
+
+Querying this endpoint returns:
+  - `meta`: scheme_code, fund_house, scheme_type, scheme_category, scheme_name,
+    isin_growth, and isin_div_reinvestment
+  - `data`: chronological daily records of {date, nav}
+
+In this project:
+  - `01_fund_master.csv`, `02_nav_history.csv`, `07_scheme_performance.csv`,
+    `08_investor_transactions.csv`, and `09_portfolio_holdings.csv` all join on
+    `amfi_code` as their foreign/primary scheme key.
+  - `live_nav_fetch.py` queries `https://api.mfapi.in/mf/<amfi_code>` to
+    retrieve live NAV histories and metadata.
+
+3. WHY INDIVIDUAL DIGITS DO NOT ENCODE FUND HOUSE, CATEGORY, OR SCHEME TYPE
+--------------------------------------------------------------------------------
+AMFI scheme codes are opaque, sequentially issued registry numbers (typically
+6 digits for modern open-ended schemes, e.g., 100016 through 149324 in our
+dataset). Individual digits or prefixes do NOT encode fund house, asset class,
+category, or plan type:
+
+  - There is no fixed digit position that stands for AMC (e.g., HDFC vs. SBI),
+    category (Equity vs. Debt), or plan (Regular vs. Direct).
+  - Instead, codes are allocated sequentially when a scheme or plan is
+    registered with AMFI. For example, Direct Plans became mandatory in January
+    2013, which is why many Direct Plan codes cluster around the ~118xxx–125xxx
+    generation even when their older Regular Plan counterparts have much lower
+    numbers (e.g., 100016 vs. 125497).
+  - In `01_fund_master.csv`, synthetic project numbering assigned blocks of
+    adjacent codes per AMC (e.g., 118632–118636 for Nippon, 119092–119095 for
+    Axis, 120503–120507 for ICICI). Live MFAPI queries prove that real AMFI
+    codes do NOT follow AMC-grouped prefixes:
+      * 118632 -> Nippon India Mutual Fund (Large Cap - Direct)
+      * 119092 -> HDFC Mutual Fund (Money Market - Direct)
+      * 119551 -> Aditya Birla Sun Life Mutual Fund (Banking & PSU Debt - Direct)
+      * 120503 -> Axis Mutual Fund (ELSS Tax Saver - Direct)
+      * 120841 -> quant Mutual Fund (Mid Cap - Direct)
+      * 125497 -> SBI Mutual Fund (Small Cap - Direct)
+  - Therefore, analysts and pipelines must NEVER parse digits of an AMFI code
+    to infer fund house, category, or plan—always look up attributes in an
+    authoritative scheme master / API metadata table.
+
+4. AMFI SCHEME CODES vs. ISIN IDENTIFIERS
+--------------------------------------------------------------------------------
+Although both identify mutual fund units, AMFI Scheme Codes and ISINs serve
+different regulatory and operational systems:
+
+  Feature           AMFI Scheme Code                  ISIN
+  ----------------  --------------------------------  ----------------------------------
+  Format            Numeric integer/string            12-character alphanumeric ISO 6166
+                    (typically 5–6 digits,            code (e.g., INF200K01T51)
+                    e.g., 125497)
+  Issuing Body      AMFI (Association of Mutual       Indian depositories (NSDL / CDSL)
+                    Funds in India)                   under SEBI / ISO 6166 standards
+  Primary Use       Daily NAV publishing, MFAPI/RTA   Demat holding, stock exchange /
+                    NAV feeds, distributor &          clearing settlement (BSE StAR MF,
+                    analytics reporting               NSE MFSS), statutory statements
+  Structure         Opaque sequential registry ID     Structured prefix (`IN` = India,
+                    (no embedded AMC/type digits)     `F` = Mutual Fund, issuer + check
+                                                      digit)
+  Granularity       Usually 1 code per scheme         Strictly 1 ISIN per unique option
+                    option (some MFAPI entries list   (Growth has its own ISIN; IDCW
+                    both growth & div-reinvest ISINs  Payout and Reinvestment have
+                    under one metadata block)         distinct ISINs)
+
+Examples observed from live MFAPI responses in this project (`data/raw/live_nav_*_raw.csv`):
+  - AMFI 125497 (SBI SMALL CAP FUND - Direct Plan - Growth):
+      isin_growth = INF200K01T51, isin_div_reinvestment = null
+  - AMFI 119551 (ABSL Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment):
+      isin_growth = INF209KA12Z1, isin_div_reinvestment = INF209KA13Z9
+  - AMFI 118632 (Nippon India Large Cap Fund - Direct Plan - Growth Option):
+      isin_growth = INF204K01XI3
+  - AMFI 120503 (Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option):
+      isin_growth = INF846K01EW2
+  - AMFI 119092 (HDFC Money Market Fund - Direct Plan - Growth Option):
+      isin_growth = INF179KB1HU9
+  - AMFI 120841 (Quant Mid Cap Fund - Direct Plan - Growth Option):
+      isin_growth = INF966L01887
+
+5. VALIDATION AGAINST AVAILABLE PROJECT DATASETS
+--------------------------------------------------------------------------------
+A. Internal Static Dataset Validation:
+  - `01_fund_master.csv` contains 40 unique numeric 6-digit `amfi_code` values
+    (range: 100016 to 149324), 0 nulls, 0 duplicates.
+  - `02_nav_history.csv` contains 46,000 rows covering the exact same 40 codes
+    (1,150 trading days per scheme from 2022-01-03 to 2026-05-29; 0 unmatched).
+  - `07_scheme_performance.csv` (40 schemes) and `08_investor_transactions.csv`
+    (32,778 transactions) match 100% of the 40 codes in `01_fund_master.csv`.
+  - `09_portfolio_holdings.csv` covers 34 equity schemes (the 6 debt schemes—
+    100025, 101208, 118636, 119120, 120507, 120844—do not hold equity stocks).
+
+B. Live MFAPI Verification (6 Target Codes):
+  All 6 target codes are valid active AMFI codes in MFAPI (fetched up to
+  2026-12-18), but every one exhibits a discrepancy against the synthetic
+  metadata/NAV in `01_fund_master.csv` and `02_nav_history.csv`:
+
+  Code    Project Fund Master Label                 Live MFAPI Official Scheme (2026-12-18 NAV)
+  ------  ----------------------------------------  ---------------------------------------------------
+  125497  HDFC Top 100 Fund - Direct Plan - Growth  SBI SMALL CAP FUND - Direct Plan - Growth (214.3935)
+  119551  SBI Bluechip Fund - Regular Plan - Growth ABSL Banking & PSU Debt - Direct IDCW-Reinv (107.5600)
+  120503  ICICI Pru Bluechip Fund - Regular - Gr    Axis ELSS- Tax Saver - Direct Plan - Growth (120.0649)
+  118632  Nippon India Large Cap - Regular - Growth Nippon India Large Cap - Direct - Growth (108.0458)
+  119092  Axis Bluechip Fund - Regular - Growth     HDFC Money Market Fund - Direct - Growth (6402.4197)
+  120841  Kotak Bluechip Fund - Regular - Growth    Quant Mid Cap Fund - Direct - Growth (243.6177)
+
+  Also on overlapping date 2026-05-29, `02_nav_history.csv` NAVs differ from
+  live MFAPI NAVs for all 6 codes (e.g., 125497 is 1204.9571 in CSV vs. 193.6848
+  in MFAPI; 118632 is 110.5554 in CSV vs. 98.4656 in MFAPI).
+
+  Engineering takeaway: The static project CSVs are internally consistent as a
+  self-contained analytical dataset, while the live MFAPI datasets reflect true
+  official AMFI scheme-to-code mappings. The two sources must NOT be blindly
+  joined on `amfi_code` without resolving the code mapping mismatch first.

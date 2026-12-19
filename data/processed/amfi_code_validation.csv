@@ -1,0 +1,41 @@
+amfi_code,fund_master_scheme_name,fund_master_fund_house,in_fund_master,fund_master_occurrences,is_duplicate_in_fund_master,in_nav_history,nav_history_records,nav_history_min_date,nav_history_max_date,core_validation_status,in_live_nav,live_nav_records,live_api_scheme_name,live_api_fund_house,live_latest_date,live_latest_nav,live_metadata_match
+100016,HDFC Top 100 Fund - Regular Plan - Growth,HDFC Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+100025,HDFC Short Term Debt Fund - Regular - Growth,HDFC Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+100033,HDFC Mid-Cap Opportunities Fund - Regular - Growth,HDFC Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+101206,ABSL Frontline Equity Fund - Regular - Growth,Aditya Birla Sun Life MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+101207,ABSL Small Cap Fund - Regular - Growth,Aditya Birla Sun Life MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+101208,ABSL Liquid Fund - Regular - Growth,Aditya Birla Sun Life MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+102885,UTI Nifty 50 Index Fund - Regular - Growth,UTI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+102886,UTI Mid Cap Fund - Regular - Growth,UTI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+102887,UTI Flexi Cap Fund - Regular - Growth,UTI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+118632,Nippon India Large Cap Fund - Regular - Growth,Nippon India MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,True,3436,Nippon India Large Cap Fund - Direct Plan - Growth Option,Nippon India Mutual Fund,2026-12-18,108.0458,PLAN_MISMATCH
+118633,Nippon India Large Cap Fund - Direct - Growth,Nippon India MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+118634,Nippon India Small Cap Fund - Regular - Growth,Nippon India MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+118635,Nippon India ETF Nifty 50 BeES,Nippon India MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+118636,Nippon India Gilt Securities Fund - Regular - Growth,Nippon India MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119092,Axis Bluechip Fund - Regular - Growth,Axis Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,True,3702,HDFC Money Market Fund - Direct Plan - Growth Option,HDFC Mutual Fund,2026-12-18,6402.4197,SCHEME_MISMATCH
+119093,Axis Bluechip Fund - Direct - Growth,Axis Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119094,Axis Midcap Fund - Regular - Growth,Axis Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119095,Axis Small Cap Fund - Regular - Growth,Axis Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119120,SBI Magnum Gilt Fund - Regular Plan - Growth,SBI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119551,SBI Bluechip Fund - Regular Plan - Growth,SBI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,True,3373,Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment,Aditya Birla Sun Life Mutual Fund,2026-12-18,107.56,SCHEME_MISMATCH
+119552,SBI Bluechip Fund - Direct Plan - Growth,SBI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119598,SBI Small Cap Fund - Regular Plan - Growth,SBI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+119599,SBI Small Cap Fund - Direct Plan - Growth,SBI Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120503,ICICI Pru Bluechip Fund - Regular - Growth,ICICI Prudential MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,True,3445,Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option,Axis Mutual Fund,2026-12-18,120.0649,SCHEME_MISMATCH
+120504,ICICI Pru Bluechip Fund - Direct - Growth,ICICI Prudential MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120505,ICICI Pru Midcap Fund - Regular - Growth,ICICI Prudential MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120506,ICICI Pru Value Discovery Fund - Regular - Growth,ICICI Prudential MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120507,ICICI Pru Liquid Fund - Regular - Growth,ICICI Prudential MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120841,Kotak Bluechip Fund - Regular - Growth,Kotak Mahindra MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,True,3439,Quant Mid Cap Fund - Direct Plan - Growth Option,quant Mutual Fund,2026-12-18,243.6177,SCHEME_MISMATCH
+120842,Kotak Emerging Equity Fund - Regular - Growth,Kotak Mahindra MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120843,Kotak Flexicap Fund - Regular - Growth,Kotak Mahindra MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+120844,Kotak Liquid Fund - Regular - Growth,Kotak Mahindra MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+125497,HDFC Top 100 Fund - Direct Plan - Growth,HDFC Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,True,3230,SBI SMALL CAP FUND - Direct Plan - Growth,SBI Mutual Fund,2026-12-18,214.3935,SCHEME_MISMATCH
+125498,HDFC Mid-Cap Opportunities Fund - Direct - Growth,HDFC Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+148567,Mirae Asset Large Cap Fund - Regular - Growth,Mirae Asset MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+148568,Mirae Asset Emerging Bluechip Fund - Regular - Growth,Mirae Asset MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+148569,Mirae Asset Tax Saver Fund - Regular - Growth,Mirae Asset MF,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+149322,DSP Top 100 Equity Fund - Regular - Growth,DSP Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+149323,DSP Midcap Fund - Regular - Growth,DSP Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED
+149324,DSP Small Cap Fund - Regular - Growth,DSP Mutual Fund,True,1,False,True,1150,2022-01-03,2026-05-29,MATCHED,False,0,,,,,NOT_FETCHED

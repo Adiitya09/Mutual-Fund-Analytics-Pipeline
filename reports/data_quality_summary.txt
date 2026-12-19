@@ -1,0 +1,54 @@
+================================================================================
+AMFI CODE DATA QUALITY & VALIDATION SUMMARY
+================================================================================
+Fund Master Source        : data/raw/01_fund_master.csv (column: `amfi_code`)
+NAV History Source        : data/raw/02_nav_history.csv (column: `amfi_code`)
+Validation Output CSV     : data/processed/amfi_code_validation.csv
+Validation Status         : PASSED - Full Fund Master & Historical NAV Referential Match (WITH LIVE MFAPI METADATA WARNINGS)
+
+--------------------------------------------------------------------------------
+1. FUND MASTER vs HISTORICAL NAV COUNTS
+--------------------------------------------------------------------------------
+Total fund master codes (rows)     : 40
+Total unique fund master codes     : 40
+Total NAV history code rows        : 46000
+Total unique NAV history codes     : 40
+Total matched codes                : 40
+Total unmatched codes              : 0
+  - Missing in NAV history         : 0
+  - Extra/orphan in NAV history    : 0
+Duplicate codes in fund master     : 0
+Duplicate (code, date) in NAV hist : 0
+Null/invalid codes in fund master  : 0
+Null/invalid codes in NAV history  : 0
+
+--------------------------------------------------------------------------------
+2. MISSING, UNMATCHED, DUPLICATE & INVALID DETAILS
+--------------------------------------------------------------------------------
+Missing codes (in fund master, absent in NAV history): None
+Orphan codes (in NAV history, absent in fund master) : None
+Duplicate fund master codes                          : None
+Invalid/Null fund master codes                       : None
+Invalid/Null NAV history codes                       : None
+
+--------------------------------------------------------------------------------
+3. LIVE MFAPI CROSS-VALIDATION (6 TARGET SCHEMES)
+--------------------------------------------------------------------------------
+Live NAV files inspected           : 6
+Live codes present in fund master  : 6 -> ['118632', '119092', '119551', '120503', '120841', '125497']
+Live codes absent from fund master : 0 -> []
+Fund master codes not in live batch: 34 (expected: only 6 live schemes fetched)
+
+CRITICAL METADATA DISCREPANCIES BETWEEN FUND MASTER AND LIVE MFAPI:
+  - AMFI Code 118632 [Plan mismatch (Regular vs Direct)]: Fund Master says 'Nippon India Large Cap Fund - Regular - Growth' (Nippon India MF), whereas live MFAPI returns 'Nippon India Large Cap Fund - Direct Plan - Growth Option' (Nippon India Mutual Fund).
+  - AMFI Code 119092 [Different scheme / fund house]: Fund Master says 'Axis Bluechip Fund - Regular - Growth' (Axis Mutual Fund), whereas live MFAPI returns 'HDFC Money Market Fund - Direct Plan - Growth Option' (HDFC Mutual Fund).
+  - AMFI Code 119551 [Different scheme / fund house]: Fund Master says 'SBI Bluechip Fund - Regular Plan - Growth' (SBI Mutual Fund), whereas live MFAPI returns 'Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment' (Aditya Birla Sun Life Mutual Fund).
+  - AMFI Code 120503 [Different scheme / fund house]: Fund Master says 'ICICI Pru Bluechip Fund - Regular - Growth' (ICICI Prudential MF), whereas live MFAPI returns 'Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option' (Axis Mutual Fund).
+  - AMFI Code 120841 [Different scheme / fund house]: Fund Master says 'Kotak Bluechip Fund - Regular - Growth' (Kotak Mahindra MF), whereas live MFAPI returns 'Quant Mid Cap Fund - Direct Plan - Growth Option' (quant Mutual Fund).
+  - AMFI Code 125497 [Different scheme / fund house]: Fund Master says 'HDFC Top 100 Fund - Direct Plan - Growth' (HDFC Mutual Fund), whereas live MFAPI returns 'SBI SMALL CAP FUND - Direct Plan - Growth' (SBI Mutual Fund).
+
+--------------------------------------------------------------------------------
+4. EXPLANATION OF FINDINGS & DISCREPANCIES
+--------------------------------------------------------------------------------
+- Internal CSV consistency: Every one of the 40 unique AMFI codes in `01_fund_master.csv` matches 1-to-1 with `02_nav_history.csv` (46000 NAV records; 1150-1150 trading days per scheme from 2022-01-03 to 2026-05-29).
+- External AMFI verification finding: All 6 of the 6 live-fetched target AMFI codes exhibit scheme name, fund house, or plan discrepancies between the provided static project CSVs and live official MFAPI responses (for instance, 125497 maps to 'SBI SMALL CAP FUND - Direct Plan - Growth' on api.mfapi.in, while 01_fund_master.csv labels it 'HDFC Top 100 Fund - Direct Plan - Growth'; and 118632 maps to Nippon India Large Cap Direct Plan on api.mfapi.in vs Regular Plan in 01_fund_master.csv). Neither dataset was modified; all discrepancies are preserved and flagged.
