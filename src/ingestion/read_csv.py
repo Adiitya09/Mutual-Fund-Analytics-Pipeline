@@ -17,21 +17,22 @@ from typing import Any
 
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
-PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
-REPORTS_DIR = PROJECT_ROOT / "reports"
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.config.settings import (
+    CORE_DATASET_FILES,
+    PROCESSED_DATA_DIR,
+    PROJECT_ROOT,
+    RAW_DATA_DIR,
+    REPORTS_DIR,
+)
+from src.utils.logger import get_logger
 
 
 def configure_logger() -> logging.Logger:
-    """Create and configure a concise console logger."""
-    logger = logging.getLogger("data_ingestion")
-    if not logger.handlers:
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(logging.Formatter("%(levelname)s | %(message)s"))
-        logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
-    return logger
+    """Create and configure a concise pipeline logger."""
+    return get_logger("src.ingestion.read_csv")
 
 
 def normalize_col_name(col_name: str) -> str:
@@ -106,6 +107,52 @@ def normalize_amfi_code(value: Any) -> tuple[str | None, bool, str]:
     return raw_str, True, "Valid"
 
 
+def read_csv_dataset(csv_path: Path) -> pd.DataFrame:
+    """Read a single CSV file with structured error handling."""
+    if not csv_path.exists():
+        raise FileNotFoundError(f"CSV file not found: {csv_path}")
+    try:
+        return pd.read_csv(csv_path)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError) as exc:
+        raise RuntimeError(f"Failed to read CSV dataset {csv_path}: {exc}") from exc
+
+
+def load_core_raw_datasets(
+    raw_dir: Path = RAW_DATA_DIR,
+    logger: logging.Logger | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Load the 10 canonical core raw datasets keyed by logical dataset name."""
+    if not raw_dir.exists():
+        raise FileNotFoundError(f"Raw data directory not found: {raw_dir}")
+
+    log = logger or configure_logger()
+    datasets: dict[str, pd.DataFrame] = {}
+    for key, filename in CORE_DATASET_FILES.items():
+        csv_path = raw_dir / filename
+        df = read_csv_dataset(csv_path)
+        datasets[key] = df
+        log.info("Read raw dataset %-24s (%s): %d rows x %d cols", key, filename, len(df), df.shape[1])
+    return datasets
+
+
+def inspect_raw_datasets(
+    datasets: dict[str, pd.DataFrame],
+) -> dict[str, dict[str, Any]]:
+    """Return structured inspection metadata (shape, nulls, duplicates, anomalies) per dataset."""
+    inspection: dict[str, dict[str, Any]] = {}
+    for name, df in datasets.items():
+        inspection[name] = {
+            "rows": int(len(df)),
+            "columns": int(df.shape[1]),
+            "column_names": list(df.columns),
+            "null_counts": {col: int(cnt) for col, cnt in df.isna().sum().items() if cnt > 0},
+            "total_nulls": int(df.isna().sum().sum()),
+            "duplicate_rows": int(df.duplicated().sum()),
+            "anomalies": detect_dataset_anomalies(name, df),
+        }
+    return inspection
+
+
 def load_base_raw_datasets(
     raw_dir: Path = RAW_DATA_DIR,
 ) -> dict[str, pd.DataFrame]:
@@ -125,10 +172,7 @@ def load_base_raw_datasets(
 
     datasets: dict[str, pd.DataFrame] = {}
     for csv_path in csv_files:
-        try:
-            datasets[csv_path.name] = pd.read_csv(csv_path)
-        except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError) as exc:
-            raise RuntimeError(f"Failed to read raw CSV dataset {csv_path}: {exc}") from exc
+        datasets[csv_path.name] = read_csv_dataset(csv_path)
     return datasets
 
 

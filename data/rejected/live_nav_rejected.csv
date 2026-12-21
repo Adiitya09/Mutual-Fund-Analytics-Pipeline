@@ -1,0 +1,2 @@
+source_file,scheme_code,scheme_name,date,nav,fund_house,scheme_category,scheme_type,isin_growth,isin_div_reinvestment,rejection_reason
+live_nav_120503_raw.csv,120503,Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option,2013-04-07,0.0,Axis Mutual Fund,Equity Schemes - ELSS- Tax Saver Fund,Open Ended Schemes,INF846K01EW2,,Invalid or non-positive NAV (<= 0)

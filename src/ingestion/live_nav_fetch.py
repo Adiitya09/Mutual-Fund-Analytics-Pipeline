@@ -20,13 +20,14 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.config.settings import PROCESSED_DATA_DIR, PROJECT_ROOT, RAW_DATA_DIR
+from src.utils.logger import get_logger
+
 API_BASE_URL = "https://api.mfapi.in/mf"
 DEFAULT_TIMEOUT_SECONDS = 30
-
-# Relative directories resolved from the project root containing this script.
-PROJECT_ROOT = Path(__file__).resolve().parent
-RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
-PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
 
 
 @dataclass(frozen=True)
@@ -52,14 +53,8 @@ class MFAPIError(RuntimeError):
 
 
 def configure_logger() -> logging.Logger:
-    """Create and configure a concise console logger."""
-    logger = logging.getLogger("live_nav_fetch")
-    if not logger.handlers:
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(logging.Formatter("%(levelname)s | %(message)s"))
-        logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
-    return logger
+    """Create and configure a concise pipeline logger."""
+    return get_logger("src.ingestion.live_nav_fetch")
 
 
 def build_http_session() -> requests.Session:

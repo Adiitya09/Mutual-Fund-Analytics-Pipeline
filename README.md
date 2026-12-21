@@ -1,2 +1,189 @@
-# Mutual-Fund-Analytics-Pipeline
-An end-to-end mutual fund data ingestion and analytics project using Python, Pandas, REST APIs, and SQL.
+# Bluestock Mutual Fund Analytics Pipeline
+
+An end-to-end Mutual Fund Data Engineering & Analytics platform built for the Bluestock Mutual Fund Data Engineering Internship. It integrates Day 1 multi-source ingestion (static AMFI/industry CSV datasets and live MFAPI feeds) with Day 2 modular data cleaning, quarantine tracking, a normalized SQLite star schema, automated validation checks, and 10 analytical SQL queries.
+
+---
+
+## 1. Project Overview
+
+This repository implements a reproducible Python + SQLite ETL pipeline covering 40 Indian mutual fund schemes across 10 Asset Management Companies (AMCs), 46,000 daily historical NAV records (2022–2026), 32,778 investor transactions across 5,000 investors, 322 equity portfolio holdings, 8,050 benchmark index observations, and industry-level AUM, SIP, category inflow, and folio datasets.
+
+## 2. Project Objectives
+
+- Ingest and profile 10 canonical CSV datasets alongside live MFAPI NAV feeds while preserving unmodified raw files.
+- Clean, standardize, deduplicate, and validate every dataset using modular, reusable domain cleaners, isolating invalid records into `data/rejected/`.
+- Model all datasets into a relational **SQLite Star Schema** (`bluestock_mf.db`) with enforced primary keys, foreign keys, check constraints, indexes, and analytical views.
+- Execute 10 business-critical analytical SQL queries covering risk-adjusted returns, Direct vs. Regular plans, AMC market share, benchmark outperformance, SIP momentum, category flows, investor demographics, and sector concentration.
+- Guarantee correctness through automated data quality checks, database integrity audits, and a comprehensive `pytest` suite.
+
+## 3. Technology Stack
+
+- **Language:** Python 3.12+
+- **Data Processing:** `pandas`, `numpy`, `scipy`
+- **Database & ORM:** SQLite 3 (`PRAGMA foreign_keys = ON`), `SQLAlchemy >= 2.0`
+- **API Ingestion:** `requests`, `urllib3`
+- **Testing:** `pytest`
+- **Visualization & Notebooks (supported dependencies):** `matplotlib`, `seaborn`, `plotly`, `jupyter`
+
+## 4. Complete Project Directory Structure
+
+```text
+Bluestock-Mutual-Fund-Analytics/
+├── data/
+│   ├── raw/                             # 16 canonical source CSVs (10 core + 6 live MFAPI raw)
+│   ├── processed/                       # 10 cleaned core CSVs + Day 1 live clean & validation CSVs
+│   └── rejected/                        # Quarantined invalid records (e.g., live_nav_rejected.csv)
+├── src/
+│   ├── config/
+│   │   ├── settings.py                  # Centralized pathlib paths & dataset mappings
+│   │   └── database_config.py           # SQLite URL, chunk size, and pragma configuration
+│   ├── ingestion/
+│   │   ├── read_csv.py                  # Raw CSV reader, Day 1 profiler & AMFI validator
+│   │   └── live_nav_fetch.py            # Live MFAPI NAV fetcher & scheme mapping validator
+│   ├── cleaning/
+│   │   ├── nav_cleaner.py               # Historical NAV cleaner & live NAV quarantine audit
+│   │   ├── transaction_cleaner.py       # Investor transaction cleaning & business rule alerts
+│   │   ├── performance_cleaner.py       # Scheme performance & risk bounds validation
+│   │   └── other_cleaners.py            # Fund master, AUM, SIP, inflows, folio, holdings & benchmark cleaners
+│   ├── database/
+│   │   ├── connection.py                # SQLAlchemy engine & SQLite PRAGMA foreign_keys enforcement
+│   │   └── loader.py                    # Star schema DDL execution, ordered data load & view creation
+│   ├── validation/
+│   │   ├── data_quality.py              # 18 post-cleaning data quality assertions & markdown report
+│   │   └── db_checks.py                 # DB integrity, FK checks, SQL verification & markdown reports
+│   ├── utils/
+│   │   └── logger.py                    # Centralized console + file logging
+│   └── main.py                          # Central 11-step ETL pipeline orchestrator
+├── sql/
+│   ├── schema.sql                       # 5 dimension + 9 fact tables + indexes DDL
+│   ├── queries.sql                      # 10 analytical SQL queries
+│   └── views/
+│       ├── vw_fund_house_aum_share.sql
+│       ├── vw_investor_flow_summary.sql
+│       └── vw_scheme_summary.sql
+├── reports/
+│   ├── amfi_scheme_code_explanation.txt # Day 1 AMFI code domain analysis
+│   ├── data_quality_summary.txt         # Day 1 AMFI cross-validation summary
+│   ├── day1_final_audit_report.txt      # Day 1 audit deliverable
+│   ├── fund_master_exploration.txt      # Day 1 fund master exploration
+│   ├── data_quality_report.md           # Post-cleaning validation report
+│   ├── database_validation_report.md    # Star schema & SQL validation report
+│   └── etl_execution_report.md          # End-to-end ETL run report
+├── tests/
+│   ├── test_cleaning.py                 # CSV reading, date parsing, dedup & cleaning bounds tests
+│   ├── test_database.py                 # DB connectivity, schema, row counts & FK constraint tests
+│   └── test_queries.py                  # Execution tests for all 10 analytical SQL queries
+├── dashboard/                           # Preserved Day 1 placeholder directory
+├── notebooks/                           # Preserved Day 1 placeholder directory
+├── bluestock_mf.db                      # Generated SQLite star schema database
+├── data_dictionary.md                   # Complete dataset & star schema documentation
+├── requirements.txt                     # Python dependencies
+├── .gitignore
+└── README.md
+```
+
+## 5. ETL Pipeline Architecture
+
+Running `src/main.py` orchestrates 11 modular steps:
+
+1. **Read Raw CSVs:** Load the 10 canonical raw datasets from `data/raw/`.
+2. **Inspect Source Datasets:** Profile shapes, nulls, duplicates, anomalies, and regenerate Day 1 exploration & AMFI validation summaries.
+3. **Clean & Transform:** Run specialized cleaners (`nav_cleaner`, `transaction_cleaner`, `performance_cleaner`, `other_cleaners`) using centralized rules.
+4. **Save Cleaned Outputs:** Persist all 10 cleaned CSVs (`*_clean.csv`) to `data/processed/`.
+5. **Quarantine Invalid Records:** Write rejected records (and live NAV zero-value anomalies) with rejection reasons to `data/rejected/`.
+6. **Execute Schema DDL:** Apply `sql/schema.sql` cleanly with `PRAGMA foreign_keys = ON`.
+7. **Load Star Schema:** Derive normalized dimensions (`dim_fund_houses`, `dim_funds`, `dim_investors`, `dim_date`, `dim_months`) and load all 9 fact tables + 3 views into `bluestock_mf.db`.
+8. **Data Quality Validation:** Execute 18 automated schema, domain, and cross-dataset referential assertions.
+9. **Database Integrity Validation:** Verify table/view existence, zero `PRAGMA foreign_key_check` violations, exact row counts, and all 10 analytical SQL queries.
+10. **Generate Reports:** Write `data_quality_report.md`, `database_validation_report.md`, and `etl_execution_report.md` to `reports/`.
+11. **Pipeline Summary:** Log and display final execution telemetry.
+
+## 6. Data Cleaning Process
+
+- **Whitespace & Null Standardization:** Trims strings and normalizes empty/placeholder tokens (`""`, `"nan"`, `"null"`, `"N/A"`) while preserving legitimate baseline nulls (`2022` `yoy_growth_pct` in `04_monthly_sip_inflows.csv`).
+- **Date Normalization:** Standardizes date columns to ISO `YYYY-MM-DD` and monthly period keys to `YYYY-MM`.
+- **Key & Referential Checks:** Coerces `amfi_code` to positive integers and enforces referential integrity against `01_fund_master`.
+- **Domain Bounds & Deduplication:** Enforces `nav > 0`, `amount_inr > 0`, `0.1 <= expense_ratio_pct <= 2.5`, `std_dev_ann_pct > 0`, `max_drawdown_pct <= 0`, `morningstar_rating` in `1..5`, and removes key duplicates while logging authentic source warnings (e.g., 880 SIP transactions between 400–499 INR below `min_sip_amount=500`, `2025-04` SIP account spike of `46.00` lakh, and 1 quarantined `nav=0.0` row from `live_nav_120503_raw.csv`).
+
+## 7. SQLite Star Schema Overview
+
+- **5 Dimension Tables:**
+  - `dim_fund_houses` (10 AMCs)
+  - `dim_funds` (40 schemes)
+  - `dim_investors` (5,000 unique investors)
+  - `dim_date` (1,297 distinct calendar dates across all date-keyed facts)
+  - `dim_months` (48 distinct monthly period keys with Indian Fiscal Year mapping)
+- **9 Fact Tables:**
+  - `fact_nav_history` (46,000 rows)
+  - `fact_aum_by_fund_house` (90 rows)
+  - `fact_monthly_sip_inflows` (48 rows)
+  - `fact_category_inflows` (144 rows)
+  - `fact_industry_folio_count` (21 rows)
+  - `fact_scheme_performance` (40 rows)
+  - `fact_investor_transactions` (32,778 rows)
+  - `fact_portfolio_holdings` (322 rows)
+  - `fact_benchmark_indices` (8,050 rows)
+- **3 Analytical Views:** `vw_scheme_summary`, `vw_investor_flow_summary`, `vw_fund_house_aum_share`.
+
+## 8. Analytical SQL Capabilities (`sql/queries.sql`)
+
+1. Top 5 funds by AUM with risk-adjusted performance metrics (`return_1yr_pct`, `return_3yr_pct`, `alpha`, `sharpe_ratio`).
+2. Funds with expense ratio below 1% (`expense_ratio_pct < 1.0`) across Direct and Regular plans.
+3. Fund house AUM growth and market share evolution (2022 vs. 2025).
+4. Average NAV per month by scheme and category (`avg_monthly_nav`, `min_monthly_nav`, `max_monthly_nav`).
+5. Scheme cumulative return vs. matched benchmark index outperformance.
+6. Monthly SIP inflows and Year-over-Year (YoY) growth trajectory (2022–2025).
+7. Category-wise net inflows and market share ranking (FY 2024–25).
+8. Investor transactions, T30/B30 counts, net flows, and KYC verification % by state.
+9. Investor age group and payment mode behavior with equity allocation share.
+10. Equity portfolio sector concentration alongside industry equity folio share context.
+
+## 9. Installation Instructions
+
+From the project root (`Bluestock-Mutual-Fund-Analytics/`):
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+## 10. Pipeline Execution Commands
+
+Run from `Bluestock-Mutual-Fund-Analytics/`:
+
+```bash
+# Run the complete 11-step ETL pipeline
+python -m src.main
+
+# Optional: run Day 1 standalone ingestion & exploration script
+python -m src.ingestion.read_csv
+
+# Optional: fetch fresh live NAV histories from MFAPI (requires network access)
+python -m src.ingestion.live_nav_fetch
+```
+
+## 11. Testing Commands
+
+Run the complete `pytest` suite from `Bluestock-Mutual-Fund-Analytics/`:
+
+```bash
+python -m pytest -v
+```
+
+## 12. Database Verification Instructions
+
+Inspect `bluestock_mf.db` and run SQL checks from Python:
+
+```bash
+python -c "from src.database import get_engine; from src.validation import run_database_checks; r = run_database_checks(get_engine()); print('OK:', r['overall_ok'], 'FK violations:', r['fk_violations'], 'Tables:', r['table_counts'])"
+```
+
+Or query with SQLite CLI (`sqlite3 bluestock_mf.db`):
+
+```sql
+PRAGMA foreign_keys = ON;
+PRAGMA foreign_key_check;
+SELECT * FROM vw_fund_house_aum_share ORDER BY date DESC, market_share_pct DESC LIMIT 10;
+```
