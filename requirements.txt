@@ -7,4 +7,6 @@ sqlalchemy>=2.0.0
 requests>=2.31.0
 scipy>=1.14.0
 jupyter>=1.0.0
+nbformat>=5.10.0
+nbclient>=0.10.0
 pytest>=8.0.0

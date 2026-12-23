@@ -10,6 +10,7 @@ from typing import Any
 if __package__ is None or __package__ == "":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.analytics import run_performance_analytics
 from src.cleaning import (
     CleaningResult,
     audit_live_nav_rejections,
@@ -26,7 +27,11 @@ from src.cleaning import (
     save_cleaning_result,
 )
 from src.config.settings import (
+    ALPHA_BETA_PATH,
+    BENCHMARK_COMPARISON_PNG_PATH,
+    CAGR_COMPARISON_PATH,
     DB_PATH,
+    FUND_SCORECARD_PATH,
     PROCESSED_DATA_DIR,
     PROCESSED_DATASET_FILES,
     QUERIES_PATH,
@@ -186,7 +191,19 @@ def run_pipeline() -> dict[str, Any]:
         report_path=REPORTS_DIR / "etl_execution_report.md",
     )
 
+    # STEP 10.5 / Day 3: Run Quantitative Performance Analytics
+    logger.info("STEP 10B: Running Day 3 quantitative performance analytics")
+    analytics_summary = run_performance_analytics(
+        processed_dir=PROCESSED_DATA_DIR,
+        cagr_output_path=CAGR_COMPARISON_PATH,
+        alpha_beta_output_path=ALPHA_BETA_PATH,
+        scorecard_output_path=FUND_SCORECARD_PATH,
+        benchmark_png_path=BENCHMARK_COMPARISON_PNG_PATH,
+        logger=logger,
+    )
+
     # STEP 11: Display final pipeline execution summary
+    elapsed = time.perf_counter() - start_time
     logger.info("STEP 11: Pipeline execution completed in %.2fs", elapsed)
     print("\n" + "=" * 80)
     print("BLUESTOCK MUTUAL FUND ANALYTICS - ETL EXECUTION SUMMARY")
@@ -201,10 +218,15 @@ def run_pipeline() -> dict[str, Any]:
         f"Analytical Queries    : "
         f"{sum(1 for q in db_summary['query_results'] if q['status'] == 'PASS')}/{len(db_summary['query_results'])} PASSED"
     )
+    print(f"Day 3 Scorecard Funds : {len(analytics_summary['scorecard_df'])}")
     print("Generated Reports     :")
     print(f"  - {dq_report}")
     print(f"  - {db_report}")
     print(f"  - {etl_report}")
+    print(f"  - {CAGR_COMPARISON_PATH}")
+    print(f"  - {ALPHA_BETA_PATH}")
+    print(f"  - {FUND_SCORECARD_PATH}")
+    print(f"  - {BENCHMARK_COMPARISON_PNG_PATH}")
     print("=" * 80)
 
     return {
@@ -214,6 +236,7 @@ def run_pipeline() -> dict[str, Any]:
         "loaded_counts": loaded_counts,
         "quality_summary": quality_summary,
         "db_summary": db_summary,
+        "analytics_summary": analytics_summary,
     }
 
 

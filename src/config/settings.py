@@ -13,6 +13,7 @@ PROCESSED_DATA_DIR: Path = DATA_DIR / "processed"
 REJECTED_DATA_DIR: Path = DATA_DIR / "rejected"
 
 REPORTS_DIR: Path = PROJECT_ROOT / "reports"
+NOTEBOOKS_DIR: Path = PROJECT_ROOT / "notebooks"
 SQL_DIR: Path = PROJECT_ROOT / "sql"
 SQL_VIEWS_DIR: Path = SQL_DIR / "views"
 TESTS_DIR: Path = PROJECT_ROOT / "tests"
@@ -22,6 +23,14 @@ QUERIES_PATH: Path = SQL_DIR / "queries.sql"
 DB_PATH: Path = PROJECT_ROOT / "bluestock_mf.db"
 DATA_DICTIONARY_PATH: Path = PROJECT_ROOT / "data_dictionary.md"
 DEFAULT_LOG_PATH: Path = PROJECT_ROOT / "etl_pipeline.log"
+
+# Day 3 Performance Analytics outputs and constants
+FUND_SCORECARD_PATH: Path = REPORTS_DIR / "fund_scorecard.csv"
+ALPHA_BETA_PATH: Path = REPORTS_DIR / "alpha_beta.csv"
+CAGR_COMPARISON_PATH: Path = REPORTS_DIR / "cagr_comparison.csv"
+BENCHMARK_COMPARISON_PNG_PATH: Path = REPORTS_DIR / "benchmark_comparison.png"
+DEFAULT_RISK_FREE_RATE_ANNUAL: float = 0.065  # RBI repo-rate proxy assumption for Day 3 analytics
+TRADING_DAYS_PER_YEAR: int = 252
 
 # Canonical 10 core raw datasets mapped by logical key.
 CORE_DATASET_FILES: dict[str, str] = {

@@ -45,6 +45,13 @@ Bluestock-Mutual-Fund-Analytics/
 │   │   ├── transaction_cleaner.py       # Investor transaction cleaning & business rule alerts
 │   │   ├── performance_cleaner.py       # Scheme performance & risk bounds validation
 │   │   └── other_cleaners.py            # Fund master, AUM, SIP, inflows, folio, holdings & benchmark cleaners
+│   ├── analytics/
+│   │   ├── returns.py                   # Daily return calculation, validation & multi-horizon CAGR
+│   │   ├── risk_metrics.py              # Annualized Sharpe & Sortino ratios (Rf = 6.5% proxy)
+│   │   ├── regression.py                # OLS Alpha & Beta regression against Nifty 100
+│   │   ├── drawdown.py                  # Running max, max drawdown, peak/trough/recovery dates
+│   │   ├── fund_scoring.py              # Composite 0–100 fund scorecard
+│   │   └── benchmark_analysis.py        # 3Y normalized benchmark chart & tracking error
 │   ├── database/
 │   │   ├── connection.py                # SQLAlchemy engine & SQLite PRAGMA foreign_keys enforcement
 │   │   └── loader.py                    # Star schema DDL execution, ordered data load & view creation
@@ -53,7 +60,7 @@ Bluestock-Mutual-Fund-Analytics/
 │   │   └── db_checks.py                 # DB integrity, FK checks, SQL verification & markdown reports
 │   ├── utils/
 │   │   └── logger.py                    # Centralized console + file logging
-│   └── main.py                          # Central 11-step ETL pipeline orchestrator
+│   └── main.py                          # Central ETL + Day 3 analytics orchestrator
 ├── sql/
 │   ├── schema.sql                       # 5 dimension + 9 fact tables + indexes DDL
 │   ├── queries.sql                      # 10 analytical SQL queries
@@ -68,13 +75,20 @@ Bluestock-Mutual-Fund-Analytics/
 │   ├── fund_master_exploration.txt      # Day 1 fund master exploration
 │   ├── data_quality_report.md           # Post-cleaning validation report
 │   ├── database_validation_report.md    # Star schema & SQL validation report
-│   └── etl_execution_report.md          # End-to-end ETL run report
+│   ├── etl_execution_report.md          # End-to-end ETL run report
+│   ├── cagr_comparison.csv              # Day 3 1Y/3Y/5Y CAGR comparison across 40 schemes
+│   ├── alpha_beta.csv                   # Day 3 OLS Alpha, Beta & R-Squared vs. Nifty 100
+│   ├── fund_scorecard.csv               # Day 3 weighted 0–100 composite fund scorecard
+│   └── benchmark_comparison.png         # Day 3 Top 5 funds vs. Nifty 50 & Nifty 100 3Y chart
 ├── tests/
 │   ├── test_cleaning.py                 # CSV reading, date parsing, dedup & cleaning bounds tests
 │   ├── test_database.py                 # DB connectivity, schema, row counts & FK constraint tests
-│   └── test_queries.py                  # Execution tests for all 10 analytical SQL queries
+│   ├── test_queries.py                  # Execution tests for all 10 analytical SQL queries
+│   └── test_performance_analytics.py    # Day 3 returns, CAGR, Sharpe/Sortino, Alpha/Beta & scoring tests
 ├── dashboard/                           # Preserved Day 1 placeholder directory
-├── notebooks/                           # Preserved Day 1 placeholder directory
+├── notebooks/
+│   ├── .gitkeep
+│   └── Performance_Analytics.ipynb        # Day 3 interactive performance analytics notebook
 ├── bluestock_mf.db                      # Generated SQLite star schema database
 ├── data_dictionary.md                   # Complete dataset & star schema documentation
 ├── requirements.txt                     # Python dependencies
@@ -187,3 +201,48 @@ PRAGMA foreign_keys = ON;
 PRAGMA foreign_key_check;
 SELECT * FROM vw_fund_house_aum_share ORDER BY date DESC, market_share_pct DESC LIMIT 10;
 ```
+
+---
+
+## 13. Day 3 — Mutual Fund Performance Analytics
+
+### Overview & Data Sources
+Day 3 adds quantitative mutual fund analytics in `src/analytics/` and `notebooks/Performance_Analytics.ipynb`, reading cleaned scheme metadata (`dim_funds`), 46,000 daily NAV records (`fact_nav_history`, `2022-01-03` to `2026-05-29`), and daily benchmark index series (`fact_benchmark_indices`: `NIFTY50`, `NIFTY100`) from `bluestock_mf.db` / `data/processed/`.
+
+### Methodology & Financial Formulas
+- **Daily Return:** `r_t = (NAV_t / NAV_{t-1}) - 1`, calculated strictly per scheme without forward-filling missing NAVs.
+- **CAGR (`1Y`, `3Y`, `5Y`):** `(NAV_end / NAV_start)^(1 / n) - 1` using actual calendar years (`days / 365.25`). Because `02_nav_history_clean.csv` spans `4.40` years, 1Y and 3Y CAGR are computed for all 40 schemes, while 5Y CAGR is explicitly recorded as unavailable (`NaN`).
+- **Risk-Free Rate Assumption:** Uses **6.5% annually** (`Daily Rf = (1 + 0.065)^(1/252) - 1`) as the RBI repo-rate proxy assumption for this assignment (not a verified historical daily repo-rate series).
+- **Sharpe Ratio:** `((mean(r - Rf_daily)) / std(r)) * sqrt(252)`.
+- **Sortino Ratio:** `((mean(r - Rf_daily)) / DownsideDeviation) * sqrt(252)`, where `DownsideDeviation = sqrt((1/N) * sum(min(0, r - Rf_daily)^2))` (MAR = 0 on excess returns).
+- **Alpha & Beta (`scipy.stats.linregress`):** OLS regression `Fund Return = Alpha + Beta * Nifty100 Return + Error` on exact paired dates, with `Annualized Alpha = Daily Alpha * 252`.
+- **Maximum Drawdown:** `min((NAV / cummax(NAV)) - 1)` with exact Peak, Trough, and Recovery dates.
+- **Composite Scorecard (0–100):** Normalized rank score (`rank 1 = 100`) weighted `0.30 * CAGR_3Y + 0.25 * Sharpe + 0.20 * Alpha + 0.15 * ExpenseRatio + 0.10 * Drawdown`.
+- **Tracking Error:** `std(Fund Daily Return - Benchmark Daily Return) * sqrt(252)` against `NIFTY50` and `NIFTY100` over the aligned 3-year window.
+
+### Day 3 Execution & Notebook Commands
+
+```bash
+# Run full ETL + Day 3 quantitative analytics pipeline
+python -m src.main
+
+# Run Day 3 analytics standalone
+python -c "from src.analytics import run_performance_analytics; run_performance_analytics()"
+
+# Execute the interactive notebook headlessly from project root
+python -c "import nbformat; from nbclient import NotebookClient; nb=nbformat.read('notebooks/Performance_Analytics.ipynb', as_version=4); NotebookClient(nb, timeout=180, kernel_name='python3').execute(); nbformat.write(nb, 'notebooks/Performance_Analytics.ipynb')"
+
+# Or launch Jupyter interactively
+jupyter notebook notebooks/Performance_Analytics.ipynb
+
+# Run all unit & integration tests (Days 1-3)
+python -m pytest -v
+```
+
+### Generated Day 3 Deliverables
+- `notebooks/Performance_Analytics.ipynb`: Executed 15-section interactive analytics notebook with tables, interpretations, and visualizations.
+- `reports/cagr_comparison.csv`: 1Y, 3Y, and 5Y CAGR comparison across all 40 schemes.
+- `reports/alpha_beta.csv`: OLS Beta, Daily Alpha, Annualized Alpha, R-Squared, and paired observation counts vs. Nifty 100.
+- `reports/fund_scorecard.csv`: Complete 0–100 composite scorecard for all 40 schemes sorted by rank.
+- `reports/benchmark_comparison.png`: 3-year normalized cumulative growth chart (`Base = 100`) comparing Top 5 scored funds against Nifty 50 and Nifty 100.
+- `tests/test_performance_analytics.py`: Automated tests covering returns, CAGR, Sharpe, Sortino, OLS regression, drawdowns, scoring bounds, tracking error, and deliverable generation.
