@@ -37,6 +37,15 @@ EDA_CHARTS_DIR: Path = REPORTS_DIR / "eda_charts"
 EDA_FINDINGS_PATH: Path = REPORTS_DIR / "EDA_findings.md"
 EDA_SUMMARY_PATH: Path = REPORTS_DIR / "EDA_summary.txt"
 
+# Advanced Analytics outputs and thresholds
+VAR_CVAR_REPORT_PATH: Path = REPORTS_DIR / "var_cvar_report.csv"
+SIP_CONTINUITY_REPORT_PATH: Path = REPORTS_DIR / "sip_continuity_report.csv"
+ROLLING_SHARPE_CHART_PATH: Path = REPORTS_DIR / "rolling_sharpe_chart.png"
+ADVANCED_ANALYTICS_SUMMARY_PATH: Path = REPORTS_DIR / "advanced_analytics_summary.md"
+ROLLING_SHARPE_WINDOW: int = 90
+MIN_SIP_CONTINUITY_TX: int = 6
+SIP_AT_RISK_GAP_DAYS: float = 35.0
+
 # Canonical 10 core raw datasets mapped by logical key.
 CORE_DATASET_FILES: dict[str, str] = {
     "fund_master": "01_fund_master.csv",

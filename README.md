@@ -292,3 +292,40 @@ Implements a reproducible Exploratory Data Analysis across all **10 cleaned CSV 
 - `02_nav_history_clean.csv` spans `2022-01-03` to `2026-05-29` (no observations after May 2026).
 - `08_investor_transactions_clean.csv` uses pre-binned `age_group` labels (`18-25`, `26-35`, `36-45`, `46-55`, `56+`) rather than continuous numeric ages, lists two gender values (`Male`, `Female`), and covers `12` states.
 - Daily scheme NAV series show near-zero linear correlation (`-0.0467` to `+0.0427`) due to independent synthetic daily simulation.
+
+---
+
+## Advanced Analytics
+
+Implements quantitative downside risk, behavioral cohort tracking, SIP continuity monitoring, rule-based fund recommendation, and portfolio sector concentration analysis in `src/analytics/advanced.py`, `src/analytics/recommender.py`, and `notebooks/Advanced_Analytics.ipynb`.
+
+### Analysis Modules Covered
+1. **Historical VaR & CVaR (95%):** Evaluates daily tail risk (`P_5(R)` and conditional expected shortfall `E[R | R <= VaR_95]`) independently across all `40` schemes (`reports/var_cvar_report.csv`).
+2. **Rolling 90-Day Sharpe Ratio:** Evaluates simplified rolling risk-adjusted return `(RollingMean(90) / RollingStd(90)) * sqrt(252)` (with `min_periods=90`, `Rf = 0`) across 5 representative funds spanning all `risk_grade` tiers (`reports/rolling_sharpe_chart.png`).
+3. **Investor Cohort Analysis:** Assigns `5,000` unique investors to acquisition cohorts (`2024`, `2025`) by earliest transaction date, distinguishing gross purchases (`SIP + Lumpsum`) from `Redemption` transactions and computing per-cohort SIP averages and top preferred schemes.
+4. **SIP Continuity & At-Risk Analysis:** Filters investors with `>= 6` SIP transactions (`1,362` eligible out of `4,762` SIP investors) and flags those with average inter-SIP gaps `> 35` days as `At-Risk` (`reports/sip_continuity_report.csv`).
+5. **Risk-Based Mutual Fund Recommender (`src/analytics/recommender.py`):** Exposes `recommend_funds(risk_appetite)` for `Low`, `Moderate`, and `High` profiles using exact dataset `risk_grade` mappings and descending Sharpe Ratio ranking (top 3 schemes).
+6. **Sector Concentration Analysis (HHI):** Computes normalized sector-weight Herfindahl-Hirschman Index (`sum(w_i^2)` and `0–10,000` scale) across all `34` equity schemes in `09_portfolio_holdings_clean.csv`.
+
+### Execution & Testing Commands
+
+```bash
+# Run Advanced Analytics module standalone
+python -c "from src.analytics.advanced import run_advanced_analytics; run_advanced_analytics()"
+
+# Execute the Advanced Analytics notebook headlessly from project root
+python -c "import nbformat; from nbclient import NotebookClient; nb=nbformat.read('notebooks/Advanced_Analytics.ipynb', as_version=4); NotebookClient(nb, timeout=300, kernel_name='python3').execute(); nbformat.write(nb, 'notebooks/Advanced_Analytics.ipynb')"
+
+# Run Advanced Analytics automated tests (or full pytest suite)
+python -m pytest tests/test_advanced_analytics.py -v
+python -m pytest -v
+```
+
+### Generated Advanced Analytics Deliverables
+- `notebooks/Advanced_Analytics.ipynb`: Executed 18-cell notebook with formulas, tables, charts, and five quantitative key findings.
+- `src/analytics/advanced.py` & `src/analytics/recommender.py`: Modular analytics and rule-based recommender implementations.
+- `reports/var_cvar_report.csv`: Historical 95% VaR and CVaR results for all 40 schemes.
+- `reports/sip_continuity_report.csv`: Investor-level SIP gap and continuity status for all 1,362 eligible investors.
+- `reports/rolling_sharpe_chart.png`: Rolling 90-day Sharpe Ratio comparison across 5 representative schemes.
+- `reports/advanced_analytics_summary.md`: Concise executive summary of all five key findings.
+- `tests/test_advanced_analytics.py`: Automated test suite verifying formulas, edge cases, and deliverables.
