@@ -51,7 +51,8 @@ Bluestock-Mutual-Fund-Analytics/
 │   │   ├── regression.py                # OLS Alpha & Beta regression against Nifty 100
 │   │   ├── drawdown.py                  # Running max, max drawdown, peak/trough/recovery dates
 │   │   ├── fund_scoring.py              # Composite 0–100 fund scorecard
-│   │   └── benchmark_analysis.py        # 3Y normalized benchmark chart & tracking error
+│   │   ├── benchmark_analysis.py        # 3Y normalized benchmark chart & tracking error
+│   │   └── eda.py                       # Day 3 EDA data pipelines, Plotly/Seaborn charts & reports
 │   ├── database/
 │   │   ├── connection.py                # SQLAlchemy engine & SQLite PRAGMA foreign_keys enforcement
 │   │   └── loader.py                    # Star schema DDL execution, ordered data load & view creation
@@ -79,16 +80,21 @@ Bluestock-Mutual-Fund-Analytics/
 │   ├── cagr_comparison.csv              # Day 3 1Y/3Y/5Y CAGR comparison across 40 schemes
 │   ├── alpha_beta.csv                   # Day 3 OLS Alpha, Beta & R-Squared vs. Nifty 100
 │   ├── fund_scorecard.csv               # Day 3 weighted 0–100 composite fund scorecard
-│   └── benchmark_comparison.png         # Day 3 Top 5 funds vs. Nifty 50 & Nifty 100 3Y chart
+│   ├── benchmark_comparison.png         # Day 3 Top 5 funds vs. Nifty 50 & Nifty 100 3Y chart
+│   ├── eda_charts/                      # Day 3 EDA high-resolution PNG exports (19 charts)
+│   ├── EDA_findings.md                  # Day 3 ten evidence-backed EDA findings
+│   └── EDA_summary.txt                  # Day 3 EDA execution summary report
 ├── tests/
 │   ├── test_cleaning.py                 # CSV reading, date parsing, dedup & cleaning bounds tests
 │   ├── test_database.py                 # DB connectivity, schema, row counts & FK constraint tests
 │   ├── test_queries.py                  # Execution tests for all 10 analytical SQL queries
-│   └── test_performance_analytics.py    # Day 3 returns, CAGR, Sharpe/Sortino, Alpha/Beta & scoring tests
+│   ├── test_performance_analytics.py    # Day 3 returns, CAGR, Sharpe/Sortino, Alpha/Beta & scoring tests
+│   └── test_eda.py                      # Day 3 EDA transformations, charts & deliverables tests
 ├── dashboard/                           # Preserved Day 1 placeholder directory
 ├── notebooks/
 │   ├── .gitkeep
-│   └── Performance_Analytics.ipynb        # Day 3 interactive performance analytics notebook
+│   ├── Performance_Analytics.ipynb        # Day 3 interactive performance analytics notebook
+│   └── EDA_Analysis.ipynb               # Day 3 interactive Exploratory Data Analysis notebook
 ├── bluestock_mf.db                      # Generated SQLite star schema database
 ├── data_dictionary.md                   # Complete dataset & star schema documentation
 ├── requirements.txt                     # Python dependencies
@@ -246,3 +252,43 @@ python -m pytest -v
 - `reports/fund_scorecard.csv`: Complete 0–100 composite scorecard for all 40 schemes sorted by rank.
 - `reports/benchmark_comparison.png`: 3-year normalized cumulative growth chart (`Base = 100`) comparing Top 5 scored funds against Nifty 50 and Nifty 100.
 - `tests/test_performance_analytics.py`: Automated tests covering returns, CAGR, Sharpe, Sortino, OLS regression, drawdowns, scoring bounds, tracking error, and deliverable generation.
+
+---
+
+## Exploratory Data Analysis
+
+### Objectives & Datasets
+Implements a reproducible Exploratory Data Analysis across all **10 cleaned CSV datasets** (`01_fund_master_clean.csv` through `10_benchmark_indices_clean.csv`) in `data/processed/` via `src/analytics/eda.py` and `notebooks/EDA_Analysis.ipynb`.
+
+### 10 Analysis Areas Covered
+1. **NAV Trend Analysis (Plotly):** Daily NAV trends for all 40 schemes (`2022-01-03` to `2026-05-29`) grouped in category small multiples plus a `Base = 100` normalized comparison, shading the 2023 bull-run and 2024 market-correction windows.
+2. **AUM Growth by Fund House (Seaborn):** Year-end AUM snapshots (`2022–2025`), YoY growth, market share, and SBI Mutual Fund dominance (`₹12.50 lakh crore`).
+3. **SIP Inflow Time-Series (Plotly):** 48-month SIP inflow trajectory (`2022-01` to `2025-12`, peak `₹31,002 crore`), new SIP registrations (`2025-04` spike `46.00 lakh`), implied ticket size, and yearly summaries.
+4. **Category Inflow Heatmap (Seaborn):** FY 2024–25 Category × Month net inflow matrix (`₹ crore`) and total category inflow ranking.
+5. **Investor Demographics (Seaborn/Matplotlib):** Age group distribution, SIP amount boxplots by age group, and gender breakdown across `5,000` unique investors.
+6. **Geographic Distribution (Seaborn/Matplotlib):** State-wise SIP inflows across all `12` represented states and T30 vs. B30 city-tier transaction & amount shares.
+7. **Folio Count Growth (Matplotlib):** Industry folio expansion from `13.26 crore` (`2022-01`) to `26.12 crore` (`2025-12`, `+96.98%`) plus snapshot growth rates.
+8. **NAV Return Correlation Matrix (Seaborn):** Pairwise Pearson daily return correlations across 10 representative schemes spanning Equity and Debt sub-categories.
+9. **Sector Allocation Donut Chart (Matplotlib/Seaborn):** AUM-weighted sector allocation across the 34 equity funds (`09_portfolio_holdings_clean.csv` weighted by `07_scheme_performance_clean.csv` AUM).
+10. **Volatility & Category Mix (Seaborn):** Annualized return volatility and scheme count distribution across all 40 funds.
+
+### Charting Libraries, Execution & Outputs
+- **Libraries:** `plotly`, `kaleido` (static PNG export), `seaborn`, `matplotlib` (`300 DPI`).
+- **Run EDA Pipeline Standalone:**
+  ```bash
+  python -c "from src.analytics.eda import run_eda_pipeline; run_eda_pipeline()"
+  ```
+- **Execute Notebook Headlessly from Project Root:**
+  ```bash
+  python -c "import nbformat; from nbclient import NotebookClient; nb=nbformat.read('notebooks/EDA_Analysis.ipynb', as_version=4); NotebookClient(nb, timeout=300, kernel_name='python3').execute(); nbformat.write(nb, 'notebooks/EDA_Analysis.ipynb')"
+  ```
+- **Run EDA Tests:**
+  ```bash
+  python -m pytest tests/test_eda.py -v
+  ```
+- **Output Locations:** `reports/eda_charts/` (**19** PNG charts), `reports/EDA_findings.md` (10 findings), `reports/EDA_summary.txt`, and `notebooks/EDA_Analysis.ipynb`.
+
+### Documented Data Limitations
+- `02_nav_history_clean.csv` spans `2022-01-03` to `2026-05-29` (no observations after May 2026).
+- `08_investor_transactions_clean.csv` uses pre-binned `age_group` labels (`18-25`, `26-35`, `36-45`, `46-55`, `56+`) rather than continuous numeric ages, lists two gender values (`Male`, `Female`), and covers `12` states.
+- Daily scheme NAV series show near-zero linear correlation (`-0.0467` to `+0.0427`) due to independent synthetic daily simulation.

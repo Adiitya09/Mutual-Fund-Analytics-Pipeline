@@ -1,0 +1,41 @@
+================================================================================
+BLUESTOCK MUTUAL FUND ANALYTICS — DAY 3 EDA EXECUTION SUMMARY
+================================================================================
+Datasets Analyzed      : 10
+Schemes Analyzed       : 40
+NAV Date Coverage      : 2022-01-03 to 2026-05-29
+SIP Date Coverage      : 2022-01 to 2025-12
+Exported PNG Charts    : 19 -> D:\Bluestock\Bluestock-Mutual-Fund-Analytics\reports\eda_charts
+
+Exported Files:
+  - 01_nav_trends.png (997,528 bytes)
+  - 01b_nav_normalized_comparison.png (1,150,259 bytes)
+  - 02_aum_growth.png (312,284 bytes)
+  - 02b_top_fund_houses.png (338,876 bytes)
+  - 03_sip_inflows.png (342,368 bytes)
+  - 03b_sip_yearly_comparison.png (242,089 bytes)
+  - 04_category_inflows_heatmap.png (600,213 bytes)
+  - 04b_category_total_inflows.png (229,785 bytes)
+  - 05_age_distribution.png (189,560 bytes)
+  - 05b_sip_amount_by_age.png (173,049 bytes)
+  - 05c_gender_distribution.png (160,385 bytes)
+  - 06_state_wise_sip.png (213,961 bytes)
+  - 06b_t30_b30_distribution.png (165,556 bytes)
+  - 07_folio_growth.png (272,333 bytes)
+  - 07b_folio_growth_pct.png (222,211 bytes)
+  - 08_return_correlation.png (718,102 bytes)
+  - 09_sector_allocation.png (364,932 bytes)
+  - 09b_top_sectors.png (270,467 bytes)
+  - 10_fund_volatility_and_categories.png (232,994 bytes)
+
+Ten Key Findings:
+   1. Finding 1 — NAV Movement & Regime Dispersion (2023 vs. 2024): Equity mutual funds recorded broad gains in 2023 before median performance cooled sharply with wide cross-fund dispersion in 2024, while Debt funds delivered steady single-digit progression across both windows.
+   2. Finding 2 — Fund House AUM Concentration: Industry assets remain concentrated among the top three AMCs, led decisively by SBI Mutual Fund at ₹12.50 lakh crore as of December 2025.
+   3. Finding 3 — Sustained SIP Inflow Expansion & Registration Anomaly: Monthly SIP inflows climbed persistently from early 2022 to an all-time peak of ₹31,002 crore in December 2025, even as new account registrations exhibited an isolated spike in April 2025.
+   4. Finding 4 — Category Net Inflow Dominance: Liquid funds captured nearly half of all FY 2024–25 industry category net inflows, with all 12 tracked categories remaining net-positive every month.
+   5. Finding 5 — Young-Adult Investor Concentration (Age Distribution): Investors aged 26–35 form the largest demographic cohort by account share, while median SIP ticket sizes remain tightly clustered across age buckets.
+   6. Finding 6 — Investor Gender Skew: Participation in the transaction dataset is skewed roughly 2:1 toward male investors in both investor headcount and total SIP capital deployed.
+   7. Finding 7 — Geographic & City-Tier (T30 vs. B30) SIP Distribution: T30 cities generate roughly two-thirds of SIP transactions and SIP volume, while state-level SIP inflows are distributed fairly evenly across the 12 represented states.
+   8. Finding 8 — Industry Folio Count Nearly Doubled (2022–2025): Total industry mutual fund folios nearly doubled between January 2022 and December 2025, driven primarily by sustained Equity folio expansion.
+   9. Finding 9 — Low Cross-Scheme Daily Return Correlation: Pairwise daily return correlations across the 10 representative multi-category schemes stay tightly clustered near zero, indicating independent daily NAV trajectories in the synthetic dataset.
+  10. Finding 10 — AUM-Weighted Equity Sector Concentration: Banking, IT, and Pharma form the core of equity mutual fund portfolios, representing nearly half of AUM-weighted holdings across the 34 equity schemes.

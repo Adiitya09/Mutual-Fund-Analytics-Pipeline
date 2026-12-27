@@ -32,6 +32,11 @@ BENCHMARK_COMPARISON_PNG_PATH: Path = REPORTS_DIR / "benchmark_comparison.png"
 DEFAULT_RISK_FREE_RATE_ANNUAL: float = 0.065  # RBI repo-rate proxy assumption for Day 3 analytics
 TRADING_DAYS_PER_YEAR: int = 252
 
+# Day 3 EDA outputs
+EDA_CHARTS_DIR: Path = REPORTS_DIR / "eda_charts"
+EDA_FINDINGS_PATH: Path = REPORTS_DIR / "EDA_findings.md"
+EDA_SUMMARY_PATH: Path = REPORTS_DIR / "EDA_summary.txt"
+
 # Canonical 10 core raw datasets mapped by logical key.
 CORE_DATASET_FILES: dict[str, str] = {
     "fund_master": "01_fund_master.csv",
