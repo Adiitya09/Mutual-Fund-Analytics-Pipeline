@@ -42,6 +42,12 @@ secrets*.yml
 .mypy_cache/
 .ruff_cache/
 
+# Local generated SQLite database binaries (reproducible via python scripts/etl_pipeline.py)
+*.db
+*.sqlite
+*.sqlite3
+bluestock_mf.db*
+
 # OS / IDE artifacts
 .DS_Store
 Thumbs.db

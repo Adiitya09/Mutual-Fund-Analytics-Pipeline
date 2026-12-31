@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import linregress
 
-from src.config.settings import TRADING_DAYS_PER_YEAR
+from src.analytics.risk_metrics import daily_risk_free_rate
+from src.config.settings import DEFAULT_RISK_FREE_RATE_ANNUAL, TRADING_DAYS_PER_YEAR
 
 
 def compute_benchmark_daily_returns(
@@ -36,16 +37,18 @@ def compute_alpha_beta(
     fund_master_df: pd.DataFrame,
     benchmark_name: str = "NIFTY100",
     min_obs: int = 252,
+    annual_rf: float = DEFAULT_RISK_FREE_RATE_ANNUAL,
     trading_days: int = TRADING_DAYS_PER_YEAR,
     output_path: Path | None = None,
 ) -> pd.DataFrame:
-    """Run OLS regression (Fund Return = Alpha + Beta * Nifty 100 Return) per scheme."""
+    """Run OLS regression for Beta, market-model Alpha, and CAPM Jensen's Alpha (Rf-adjusted)."""
     bmk_ret = compute_benchmark_daily_returns(benchmark_df, index_name=benchmark_name)[
         ["date", "benchmark_return"]
     ]
     fund_ret = returns_df.dropna(subset=["daily_return"])[["amfi_code", "date", "daily_return"]].copy()
     fund_ret["amfi_code"] = fund_ret["amfi_code"].astype("int64")
     grouped = {code: grp for code, grp in fund_ret.groupby("amfi_code", sort=False)}
+    rf_daily = daily_risk_free_rate(annual_rf=annual_rf, trading_days=trading_days)
 
     rows: list[dict[str, Any]] = []
     for _, fm_row in fund_master_df.sort_values("amfi_code").iterrows():
@@ -60,6 +63,7 @@ def compute_alpha_beta(
                     "Beta": np.nan,
                     "Daily Alpha": np.nan,
                     "Annualized Alpha": np.nan,
+                    "CAPM Jensen Alpha (Annualized)": np.nan,
                     "R-Squared": np.nan,
                     "Observation Count": 0,
                 }
@@ -77,19 +81,21 @@ def compute_alpha_beta(
                     "Beta": np.nan,
                     "Daily Alpha": np.nan,
                     "Annualized Alpha": np.nan,
+                    "CAPM Jensen Alpha (Annualized)": np.nan,
                     "R-Squared": np.nan,
                     "Observation Count": obs_count,
                 }
             )
             continue
 
-        reg = linregress(
-            x=paired["benchmark_return"].to_numpy(dtype=float),
-            y=paired["daily_return"].to_numpy(dtype=float),
-        )
+        x_bmk = paired["benchmark_return"].to_numpy(dtype=float)
+        y_fund = paired["daily_return"].to_numpy(dtype=float)
+        reg = linregress(x=x_bmk, y=y_fund)
         beta = float(reg.slope)
         daily_alpha = float(reg.intercept)
         ann_alpha = float(daily_alpha * trading_days)
+        jensen_reg = linregress(x=x_bmk - rf_daily, y=y_fund - rf_daily)
+        capm_jensen_ann_alpha = float(jensen_reg.intercept * trading_days)
         r_squared = float(reg.rvalue ** 2)
 
         rows.append(
@@ -99,6 +105,7 @@ def compute_alpha_beta(
                 "Beta": beta,
                 "Daily Alpha": daily_alpha,
                 "Annualized Alpha": ann_alpha,
+                "CAPM Jensen Alpha (Annualized)": capm_jensen_ann_alpha,
                 "R-Squared": r_squared,
                 "Observation Count": obs_count,
             }

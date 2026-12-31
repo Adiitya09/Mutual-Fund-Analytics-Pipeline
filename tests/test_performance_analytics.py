@@ -268,3 +268,30 @@ def test_generated_day3_deliverables_exist_and_valid() -> None:
     assert len(scorecard) == 40
     assert scorecard["Composite Score"].between(0.0, 100.0).all()
     assert (scorecard["Maximum Drawdown"] <= 0.0).all()
+    assert "3Y CAGR (Trading 252d)" in cagr.columns
+    assert "CAPM Jensen Alpha (Annualized)" in alpha_beta.columns
+
+
+def test_trading_day_cagr_and_capm_jensen_alpha_consistency() -> None:
+    """Verify exact (NAV_end/NAV_start)**(252/trading_days)-1 and Rf-adjusted CAPM Jensen Alpha."""
+    fm = _sample_fund_master([1001])
+    # Full 1-calendar-year weekday span (2025-01-01 to 2026-01-01 = 262 weekdays -> 261 trading steps)
+    dates = pd.date_range("2025-01-01", "2026-01-01", freq="B").strftime("%Y-%m-%d").tolist()
+    navs = np.linspace(100.0, 121.0, len(dates))
+    nav = pd.DataFrame({"amfi_code": [1001] * len(dates), "date": dates, "nav": navs})
+    cagr_df, _ = compute_cagr_table(nav, fm)
+    periods = len(dates) - 1
+    expected_trading_cagr = (121.0 / 100.0) ** (252.0 / periods) - 1.0
+    assert cagr_df.loc[0, "1Y CAGR (Trading 252d)"] == pytest.approx(expected_trading_cagr, rel=1e-4)
+
+    # Zero-beta fund returning exact risk-free rate daily should yield CAPM Jensen Alpha ~= 0
+    rf_d = daily_risk_free_rate(0.065, 252)
+    bmk_levels = [1000.0]
+    for i in range(1, 60):
+        bmk_levels.append(bmk_levels[i - 1] * (1.0 + (0.01 if i % 2 == 0 else -0.005)))
+    bmk_df = pd.DataFrame({"date": dates[:60], "index_name": ["NIFTY100"] * 60, "close_value": bmk_levels})
+    ret_df = pd.DataFrame({"amfi_code": [1001] * 59, "date": dates[1:60], "daily_return": [rf_d] * 59})
+    ab = compute_alpha_beta(ret_df, bmk_df, fm, benchmark_name="NIFTY100", min_obs=30, annual_rf=0.065, trading_days=252)
+    assert ab.loc[0, "Beta"] == pytest.approx(0.0, abs=1e-9)
+    assert ab.loc[0, "Annualized Alpha"] == pytest.approx(rf_d * 252, rel=1e-6)
+    assert ab.loc[0, "CAPM Jensen Alpha (Annualized)"] == pytest.approx(0.0, abs=1e-9)

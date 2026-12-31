@@ -1,0 +1,215 @@
+// ============================================================================
+// Bluestock Mutual Fund Analytics - Complete Power BI DAX Measure Library
+// Compatible with Star Schema Model in dashboard/prepared_data/
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// PAGE 1: EXECUTIVE OVERVIEW MEASURES
+// ----------------------------------------------------------------------------
+
+Total Schemes =
+DISTINCTCOUNT( dim_funds[amfi_code] )
+
+Latest Reporting Date =
+MAX( fact_aum_by_fund_house[date] )
+
+Total AMC AUM (Crore) =
+VAR LatestDt = [Latest Reporting Date]
+RETURN
+CALCULATE(
+    SUM( fact_aum_by_fund_house[aum_crore] ),
+    fact_aum_by_fund_house[date] = LatestDt
+)
+
+Total AMC AUM (Lakh Crore) =
+DIVIDE( [Total AMC AUM (Crore)], 100000, 0 )
+
+Total Scheme AUM (Crore) =
+// Distinct from AMC-level AUM; sums tracked AUM of the 40 analyzed schemes
+SUM( fact_scheme_performance[aum_crore] )
+
+Fund House AUM Share (%) =
+VAR CurrentHouseAUM = [Total AMC AUM (Crore)]
+VAR AllHousesAUM =
+    CALCULATE(
+        [Total AMC AUM (Crore)],
+        ALL( dim_fund_houses[fund_house] )
+    )
+RETURN
+DIVIDE( CurrentHouseAUM, AllHousesAUM, 0 )
+
+Total SIP Inflows (Crore) =
+SUM( fact_monthly_sip_inflows[sip_inflow_crore] )
+
+Latest Monthly SIP Inflow (Crore) =
+VAR LatestMonth = MAX( fact_monthly_sip_inflows[month] )
+RETURN
+CALCULATE(
+    SUM( fact_monthly_sip_inflows[sip_inflow_crore] ),
+    fact_monthly_sip_inflows[month] = LatestMonth
+)
+
+Latest Total Industry Folios (Crore) =
+VAR LatestFolioMonth = MAX( fact_industry_folio_count[month] )
+RETURN
+CALCULATE(
+    MAX( fact_industry_folio_count[total_folios_crore] ),
+    fact_industry_folio_count[month] = LatestFolioMonth
+)
+
+AMC AUM YoY Growth (%) =
+VAR LatestDt = MAX( fact_aum_by_fund_house[date] )
+VAR PriorYear = YEAR( LatestDt ) - 1
+VAR LatestVal = [Total AMC AUM (Crore)]
+VAR PriorVal =
+    CALCULATE(
+        SUM( fact_aum_by_fund_house[aum_crore] ),
+        FILTER(
+            ALL( dim_date ),
+            dim_date[year] = PriorYear
+                && dim_date[date] = CALCULATE( MAX( fact_aum_by_fund_house[date] ), ALL( dim_date ), dim_date[year] = PriorYear )
+        )
+    )
+RETURN
+DIVIDE( LatestVal - PriorVal, PriorVal, BLANK() )
+
+// ----------------------------------------------------------------------------
+// PAGE 2: FUND PERFORMANCE MEASURES
+// ----------------------------------------------------------------------------
+
+Latest Fund NAV =
+VAR LastNavDate = MAX( fact_nav_history[date] )
+RETURN
+CALCULATE(
+    AVERAGE( fact_nav_history[nav] ),
+    fact_nav_history[date] = LastNavDate
+)
+
+Normalized NAV (Base 100) =
+VAR FirstNavDate = CALCULATE( MIN( fact_nav_history[date] ), ALLSELECTED( dim_date[date] ) )
+VAR StartNav =
+    CALCULATE(
+        AVERAGE( fact_nav_history[nav] ),
+        fact_nav_history[date] = FirstNavDate
+    )
+VAR CurrentNav = AVERAGE( fact_nav_history[nav] )
+RETURN
+IF( NOT ISBLANK( StartNav ) && StartNav > 0, ( CurrentNav / StartNav ) * 100, BLANK() )
+
+Avg 1Y CAGR (%) =
+AVERAGE( agg_fund_scorecard_risk[1Y CAGR] )
+
+Avg 3Y CAGR (Calendar %) =
+AVERAGE( agg_fund_scorecard_risk[3Y CAGR] )
+
+Avg 3Y CAGR (252d Trading %) =
+AVERAGE( agg_fund_scorecard_risk[3Y CAGR (Trading 252d)] )
+
+Avg 5Y CAGR (%) =
+// Intentionally BLANK when NAV history spans < 5.0 years
+AVERAGE( agg_fund_scorecard_risk[5Y CAGR] )
+
+Avg Sharpe Ratio =
+AVERAGE( agg_fund_scorecard_risk[Sharpe Ratio] )
+
+Avg Sortino Ratio =
+AVERAGE( agg_fund_scorecard_risk[Sortino Ratio] )
+
+Avg Portfolio Beta (vs Nifty 100) =
+AVERAGE( agg_fund_scorecard_risk[Beta] )
+
+Avg Annualized Alpha (Market Model) =
+AVERAGE( agg_fund_scorecard_risk[Annualized Alpha] )
+
+Avg CAPM Jensen Alpha (Rf=6.5%) =
+AVERAGE( agg_fund_scorecard_risk[CAPM Jensen Alpha (Annualized)] )
+
+Worst Maximum Drawdown =
+MIN( agg_fund_scorecard_risk[Maximum Drawdown] )
+
+// ----------------------------------------------------------------------------
+// PAGE 3: INVESTOR ANALYTICS MEASURES
+// ----------------------------------------------------------------------------
+
+Unique Active Investors =
+DISTINCTCOUNT( fact_investor_transactions[investor_id] )
+
+Total SIP Inflow Investor Tx (INR) =
+CALCULATE(
+    SUM( fact_investor_transactions[amount_inr] ),
+    fact_investor_transactions[transaction_type] = "SIP"
+)
+
+Gross Investor Purchases (INR) =
+// Excludes Redemption transactions from new invested capital
+CALCULATE(
+    SUM( fact_investor_transactions[amount_inr] ),
+    fact_investor_transactions[transaction_type] IN { "SIP", "Lumpsum" }
+)
+
+Total Redemptions (INR) =
+CALCULATE(
+    SUM( fact_investor_transactions[amount_inr] ),
+    fact_investor_transactions[transaction_type] = "Redemption"
+)
+
+Net Investor Flow (INR) =
+[Gross Investor Purchases (INR)] - [Total Redemptions (INR)]
+
+Avg SIP Ticket Size (INR) =
+CALCULATE(
+    AVERAGE( fact_investor_transactions[amount_inr] ),
+    fact_investor_transactions[transaction_type] = "SIP"
+)
+
+T30 SIP Share (%) =
+VAR T30Amt =
+    CALCULATE(
+        [Total SIP Inflow Investor Tx (INR)],
+        dim_investors[city_tier] = "T30"
+    )
+RETURN
+DIVIDE( T30Amt, [Total SIP Inflow Investor Tx (INR)], 0 )
+
+B30 SIP Share (%) =
+1 - [T30 SIP Share (%)]
+
+Eligible SIP Investors (>=6 Tx) =
+COUNTROWS( agg_sip_continuity )
+
+Regular SIP Investors (<=35d) =
+CALCULATE(
+    COUNTROWS( agg_sip_continuity ),
+    agg_sip_continuity[Continuity Status] = "Regular"
+)
+
+At-Risk SIP Investors (>35d) =
+CALCULATE(
+    COUNTROWS( agg_sip_continuity ),
+    agg_sip_continuity[Continuity Status] = "At-Risk"
+)
+
+SIP Continuity Rate (%) =
+DIVIDE( [Regular SIP Investors (<=35d)], [Eligible SIP Investors (>=6 Tx)], 0 ) * 100
+
+Avg SIP Gap (Days) =
+AVERAGE( agg_sip_continuity[Average SIP Gap (Days)] )
+
+// ----------------------------------------------------------------------------
+// PAGE 4: RISK & ADVANCED ANALYTICS MEASURES
+// ----------------------------------------------------------------------------
+
+Avg VaR 95% Daily Loss (%) =
+AVERAGE( agg_fund_scorecard_risk[VaR 95% (Positive Loss)] )
+
+Avg CVaR 95% Daily Loss (%) =
+AVERAGE( agg_fund_scorecard_risk[CVaR 95% (Positive Loss)] )
+
+Avg Equity Sector HHI (0-10000) =
+AVERAGE( agg_sector_hhi[HHI (0-10,000 Scale)] )
+
+Composite Fund Score (0-100) =
+AVERAGE( agg_fund_scorecard_risk[Composite Score] )
+
+Top Risk-Grade Sharpe Rank =
+MIN( agg_fund_scorecard_risk[Rank] )

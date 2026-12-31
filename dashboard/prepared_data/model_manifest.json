@@ -1,0 +1,24 @@
+{
+  "status": "Prepared datasets ready for Power BI Desktop import (no headless PBIX binary created)",
+  "tables": {
+    "dim_fund_houses.csv": 10,
+    "dim_funds.csv": 40,
+    "dim_investors.csv": 5000,
+    "dim_date.csv": 1297,
+    "dim_months.csv": 48,
+    "fact_nav_history.csv": 46000,
+    "fact_aum_by_fund_house.csv": 90,
+    "fact_monthly_sip_inflows.csv": 48,
+    "fact_category_inflows.csv": 144,
+    "fact_industry_folio_count.csv": 21,
+    "fact_scheme_performance.csv": 40,
+    "fact_investor_transactions.csv": 32778,
+    "fact_portfolio_holdings.csv": 322,
+    "fact_benchmark_indices.csv": 8050,
+    "agg_fund_scorecard_risk.csv": 40,
+    "agg_investor_cohorts.csv": 2,
+    "agg_sip_continuity.csv": 1362,
+    "agg_sector_hhi.csv": 34,
+    "rolling_sharpe_series.csv": 5745
+  }
+}

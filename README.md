@@ -329,3 +329,31 @@ python -m pytest -v
 - `reports/rolling_sharpe_chart.png`: Rolling 90-day Sharpe Ratio comparison across 5 representative schemes.
 - `reports/advanced_analytics_summary.md`: Concise executive summary of all five key findings.
 - `tests/test_advanced_analytics.py`: Automated test suite verifying formulas, edge cases, and deliverables.
+
+---
+
+## Final Capstone Deliverables, Submission Scripts & Bonus Modules
+
+### Unified CLI Entry Points (`scripts/`)
+```bash
+# Run repeatable 11-step ETL + SQLite load + validation + scorecard metrics
+python scripts/etl_pipeline.py
+
+# Recompute Day 3 Performance + Advanced Risk Analytics reports
+python scripts/compute_metrics.py
+
+# Query Risk-Based Mutual Fund Recommender (Low / Moderate / High)
+python scripts/recommender.py --risk Moderate --top-n 3
+
+# Scheduled Live MFAPI NAV ETL (dry-run local check; remove --dry-run when network enabled)
+python scripts/live_nav_fetch.py --dry-run
+```
+
+### Capstone Dashboards, Reporting & Bonus Analytics
+- **Power BI Dashboard Toolkit (`dashboard/`):** Exports `19` Star-Schema & aggregate CSVs via `python dashboard/prepare_powerbi_data.py`, parameterized Power Query M (`dashboard/power_query_m.pq`), 4-page DAX measures (`dashboard/dax_measures.dax`), and step-by-step assembly instructions in `dashboard/POWER_BI_IMPLEMENTATION_GUIDE.md` *(Documents why `bluestock_mf.pbix` cannot be compiled without Power BI Desktop GUI automation).*
+- **Executive Capstone Deliverables (`reports/`):** `Final_Report.pdf` (`python src/reporting/capstone_report.py`) and 15-slide `Presentation.pptx` (`python src/reporting/capstone_slides.py`), plus `final_project_audit.md` and `final_evaluation_report.md`.
+- **Quantitative Bonus B1–B5:**
+  - **B1 Scheduled Live NAV ETL:** `scripts/live_nav_fetch.py` with deduplicating incremental merge (`append_unique_nav_records`) and Windows Task Scheduler / Linux cron weekday 8:00 PM schedule instructions.
+  - **B2 Interactive Streamlit Prototype:** `dashboard/streamlit_app.py` (run with optional `pip install streamlit && streamlit run dashboard/streamlit_app.py`).
+  - **B3 5-Year Monte Carlo & B4 Markowitz Efficient Frontier:** `python src/analytics/bonus_quant.py` (`reports/monte_carlo_5yr.png`, `monte_carlo_summary.csv`, `markowitz_efficient_frontier.png`, `markowitz_portfolios.csv`).
+  - **B5 Automated Weekly HTML Digest:** `python src/reporting/weekly_email_report.py` (`reports/weekly_performance_report.html` + env-var SMTP configuration without stored credentials).

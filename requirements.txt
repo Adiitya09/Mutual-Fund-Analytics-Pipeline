@@ -11,3 +11,5 @@ jupyter>=1.0.0
 nbformat>=5.10.0
 nbclient>=0.10.0
 pytest>=8.0.0
+Pillow>=10.0.0
+# Optional for Bonus B2 Streamlit portal: streamlit>=1.40.0

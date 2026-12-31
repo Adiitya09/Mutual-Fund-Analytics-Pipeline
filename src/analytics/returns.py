@@ -107,39 +107,44 @@ def _select_horizon_cagr(
     scheme_df: pd.DataFrame,
     years: int,
     max_start_gap_days: int = 7,
-) -> tuple[float, str | None]:
-    """Compute CAGR for a lookback horizon using actual elapsed calendar years.
+    trading_days_per_year: int = 252,
+) -> tuple[float, float, int | None, str | None]:
+    """Compute both calendar-elapsed CAGR and 252-trading-day CAGR for a lookback horizon.
 
-    Returns ``(np.nan, None)`` when history is shorter than the required horizon.
+    Returns ``(calendar_cagr, trading_252_cagr, trading_day_count, start_date_str)``.
+    Returns ``(np.nan, np.nan, None, None)`` when history is shorter than the required horizon.
     """
     if len(scheme_df) < 2:
-        return np.nan, None
+        return np.nan, np.nan, None, None
 
     earliest_dt = scheme_df["date_dt"].iloc[0]
-    end_dt = scheme_df["date_dt"].iloc[-1]
-    nav_end = float(scheme_df["nav"].iloc[-1])
+    end_pos = len(scheme_df) - 1
+    end_dt = scheme_df["date_dt"].iloc[end_pos]
+    nav_end = float(scheme_df["nav"].iloc[end_pos])
     target_start_dt = end_dt - pd.DateOffset(years=years)
 
     # Enforce sufficient historical span: never calculate N-year CAGR using < N years of data.
     # Allow up to 4 days slack only for weekend/holiday alignment around the exact N-year boundary.
     if earliest_dt > target_start_dt + pd.DateOffset(days=4):
-        return np.nan, None
+        return np.nan, np.nan, None, None
 
     diffs = (scheme_df["date_dt"] - target_start_dt).abs()
     nearest_pos = int(diffs.to_numpy().argmin())
     nearest_gap = int(diffs.iloc[nearest_pos].days)
     if nearest_gap > max_start_gap_days:
-        return np.nan, None
+        return np.nan, np.nan, None, None
 
     start_dt = scheme_df["date_dt"].iloc[nearest_pos]
     nav_start = float(scheme_df["nav"].iloc[nearest_pos])
     elapsed_days = int((end_dt - start_dt).days)
-    if elapsed_days < (years * 365 - 4) or nav_start <= 0 or nav_end <= 0:
-        return np.nan, None
+    trading_periods = int(end_pos - nearest_pos)
+    if elapsed_days < (years * 365 - 4) or trading_periods <= 0 or nav_start <= 0 or nav_end <= 0:
+        return np.nan, np.nan, None, None
 
     actual_years = elapsed_days / 365.25
-    cagr = (nav_end / nav_start) ** (1.0 / actual_years) - 1.0
-    return float(cagr), start_dt.strftime("%Y-%m-%d")
+    cal_cagr = (nav_end / nav_start) ** (1.0 / actual_years) - 1.0
+    trading_cagr = (nav_end / nav_start) ** (float(trading_days_per_year) / float(trading_periods)) - 1.0
+    return float(cal_cagr), float(trading_cagr), trading_periods, start_dt.strftime("%Y-%m-%d")
 
 
 def compute_cagr_table(
@@ -185,6 +190,12 @@ def compute_cagr_table(
                     "1Y CAGR": np.nan,
                     "3Y CAGR": np.nan,
                     "5Y CAGR": np.nan,
+                    "1Y CAGR (Trading 252d)": np.nan,
+                    "3Y CAGR (Trading 252d)": np.nan,
+                    "5Y CAGR (Trading 252d)": np.nan,
+                    "Trading Days (1Y)": np.nan,
+                    "Trading Days (3Y)": np.nan,
+                    "Trading Days (5Y)": np.nan,
                     "History Start": None,
                     "History End": None,
                     "History Years": 0.0,
@@ -192,9 +203,9 @@ def compute_cagr_table(
             )
             continue
 
-        cagr_1y, _ = _select_horizon_cagr(s_df, 1)
-        cagr_3y, _ = _select_horizon_cagr(s_df, 3)
-        cagr_5y, _ = _select_horizon_cagr(s_df, 5)
+        cagr_1y, tcagr_1y, td_1y, _ = _select_horizon_cagr(s_df, 1)
+        cagr_3y, tcagr_3y, td_3y, _ = _select_horizon_cagr(s_df, 3)
+        cagr_5y, tcagr_5y, td_5y, _ = _select_horizon_cagr(s_df, 5)
         start_dt = s_df["date_dt"].iloc[0]
         end_dt = s_df["date_dt"].iloc[-1]
 
@@ -208,6 +219,12 @@ def compute_cagr_table(
                 "1Y CAGR": cagr_1y,
                 "3Y CAGR": cagr_3y,
                 "5Y CAGR": cagr_5y,
+                "1Y CAGR (Trading 252d)": tcagr_1y,
+                "3Y CAGR (Trading 252d)": tcagr_3y,
+                "5Y CAGR (Trading 252d)": tcagr_5y,
+                "Trading Days (1Y)": td_1y if td_1y is not None else np.nan,
+                "Trading Days (3Y)": td_3y if td_3y is not None else np.nan,
+                "Trading Days (5Y)": td_5y if td_5y is not None else np.nan,
                 "History Start": start_dt.strftime("%Y-%m-%d"),
                 "History End": end_dt.strftime("%Y-%m-%d"),
                 "History Years": round(float((end_dt - start_dt).days / 365.25), 3),
