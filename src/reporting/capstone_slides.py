@@ -1,4 +1,4 @@
-"""Generate 15-slide widescreen `reports/Presentation.pptx` using valid OOXML."""
+"""Generate exact 12-slide widescreen `reports/Bluestock_MF_Presentation.pptx`."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_esc
 
+import pandas as pd
 from PIL import Image as PILImage
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -21,15 +22,17 @@ from src.config.settings import (  # noqa: E402
     REPORTS_DIR,
     ROLLING_SHARPE_CHART_PATH,
 )
-from src.reporting.capstone_report import collect_capstone_metrics  # noqa: E402
+from src.reporting.capstone_report import COMPLETION_DATE, collect_capstone_metrics  # noqa: E402
+from src.utils.logger import get_logger  # noqa: E402
 
-PRESENTATION_PPTX_PATH: Path = REPORTS_DIR / "Presentation.pptx"
+PRESENTATION_PPTX_PATH: Path = REPORTS_DIR / "Bluestock_MF_Presentation.pptx"
 
 EMU_PER_INCH = 914400
 SLIDE_W = 12192000  # 13.333 in (16:9)
 SLIDE_H = 6858000   # 7.500 in
 
 NAVY = "0F2744"
+INDIGO = "1E3A8A"
 TEAL = "0D9488"
 SLATE_DARK = "1E293B"
 SLATE_MUTED = "475569"
@@ -61,7 +64,7 @@ def _rpr(size_pt: float, color: str = SLATE_DARK, bold: bool = False, italic: bo
 
 def _para(
     text: str,
-    size_pt: float = 13.0,
+    size_pt: float = 12.5,
     color: str = SLATE_DARK,
     bold: bool = False,
     align: str = "l",
@@ -95,7 +98,7 @@ class _ImagePlacement:
 
 
 class _SlideBuilder:
-    """Helper to compose clean elements inside one PPTX slide XML."""
+    """Helper to compose structured shapes, tables, and charts inside one slide XML."""
 
     def __init__(self, slide_num: int, title: str, subtitle: str = "", is_cover: bool = False) -> None:
         self.slide_num = slide_num
@@ -109,7 +112,7 @@ class _SlideBuilder:
         else:
             self.add_rect(0, 0, SLIDE_W, SLIDE_H, fill=WHITE)
             self.add_rect(0, 0, SLIDE_W, _in(0.95), fill=NAVY)
-            self.add_rect(0, _in(0.95), SLIDE_W, _in(0.05), fill=TEAL)
+            self.add_rect(0, _in(0.95), SLIDE_W, _in(0.05), fill=INDIGO)
             self.add_textbox(
                 _in(0.5),
                 _in(0.12),
@@ -125,21 +128,20 @@ class _SlideBuilder:
                     _in(0.30),
                     [_para(subtitle, size_pt=11, color="CBD5E1", space_after_pt=0)],
                 )
-            # Footer
             self.add_rect(_in(0.5), _in(7.08), _in(12.33), _in(0.015), fill=BORDER_GRAY)
             self.add_textbox(
                 _in(0.5),
                 _in(7.12),
                 _in(9.0),
                 _in(0.30),
-                [_para("Bluestock Mutual Fund Analytics · Capstone Presentation", size_pt=9.5, color=SLATE_MUTED, space_after_pt=0)],
+                [_para("Bluestock Mutual Fund Analytics | Prepared by Aditya Patil", size_pt=9.5, color=SLATE_MUTED, space_after_pt=0)],
             )
             self.add_textbox(
                 _in(11.3),
                 _in(7.12),
                 _in(1.53),
                 _in(0.30),
-                [_para(f"Slide {slide_num} / 15", size_pt=9.5, color=SLATE_MUTED, bold=True, align="r", space_after_pt=0)],
+                [_para(f"Slide {slide_num} / 12", size_pt=9.5, color=SLATE_MUTED, bold=True, align="r", space_after_pt=0)],
             )
 
     def _alloc_id(self) -> int:
@@ -157,6 +159,7 @@ class _SlideBuilder:
         border: str | None = None,
         border_pt: float = 1.0,
     ) -> None:
+        """Add a styled rectangle shape to the slide."""
         sid = self._alloc_id()
         fill_xml = f'<a:solidFill><a:srgbClr val="{fill}"/></a:solidFill>' if fill else "<a:noFill/>"
         ln_xml = (
@@ -165,7 +168,7 @@ class _SlideBuilder:
             else "<a:ln><a:noFill/></a:ln>"
         )
         self.shapes.append(
-            f'<p:sp>'
+            f"<p:sp>"
             f'<p:nvSpPr><p:cNvPr id="{sid}" name="Rect{sid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
             f'<p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
             f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{fill_xml}{ln_xml}</p:spPr>'
@@ -185,6 +188,7 @@ class _SlideBuilder:
         anchor: str = "t",
         pad_in: float = 0.08,
     ) -> None:
+        """Add a text box with paragraphs and optional border/background."""
         sid = self._alloc_id()
         fill_xml = f'<a:solidFill><a:srgbClr val="{fill}"/></a:solidFill>' if fill else "<a:noFill/>"
         ln_xml = (
@@ -194,7 +198,7 @@ class _SlideBuilder:
         )
         pad = _in(pad_in)
         self.shapes.append(
-            f'<p:sp>'
+            f"<p:sp>"
             f'<p:nvSpPr><p:cNvPr id="{sid}" name="Text{sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
             f'<p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
             f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{fill_xml}{ln_xml}</p:spPr>'
@@ -203,7 +207,8 @@ class _SlideBuilder:
             f"</p:sp>"
         )
 
-    def add_kpi_card(self, x: int, y: int, w: int, h: int, value: str, label: str, accent: str = TEAL) -> None:
+    def add_kpi_card(self, x: int, y: int, w: int, h: int, value: str, label: str, accent: str = INDIGO) -> None:
+        """Add a formatted KPI summary card."""
         self.add_rect(x, y, w, h, fill=BG_LIGHT, border=BORDER_GRAY)
         self.add_rect(x, y, w, _in(0.06), fill=accent)
         self.add_textbox(
@@ -218,9 +223,10 @@ class _SlideBuilder:
             pad_in=0.04,
         )
 
-    def add_bullet_card(self, x: int, y: int, w: int, h: int, heading: str, bullets: list[str], size_pt: float = 12.5) -> None:
+    def add_bullet_card(self, x: int, y: int, w: int, h: int, heading: str, bullets: list[str], size_pt: float = 12.0, accent: str = INDIGO) -> None:
+        """Add a bordered card with a bold heading and bullet points."""
         self.add_rect(x, y, w, h, fill=BG_LIGHT, border=BORDER_GRAY)
-        self.add_rect(x, y, _in(0.07), h, fill=TEAL)
+        self.add_rect(x, y, _in(0.07), h, fill=accent)
         paras = [_para(heading, size_pt=14, color=NAVY, bold=True, space_after_pt=6)]
         paras.extend(_para(b, size_pt=size_pt, color=SLATE_DARK, space_after_pt=5, bullet=True) for b in bullets)
         self.add_textbox(x + _in(0.16), y + _in(0.10), w - _in(0.24), h - _in(0.18), paras, pad_in=0.04)
@@ -237,14 +243,15 @@ class _SlideBuilder:
         font_pt: float = 10.0,
         right_cols: set[int] | None = None,
     ) -> None:
+        """Add a native PowerPoint table formatted in Bluestock palette."""
         sid = self._alloc_id()
         right_cols = right_cols or set()
         n_cols = len(headers)
         if col_ratios is None:
             col_widths = [w // n_cols] * n_cols
         else:
-            s = sum(col_ratios)
-            col_widths = [int(round(w * (r / s))) for r in col_ratios]
+            total_r = sum(col_ratios)
+            col_widths = [int(round(w * (r / total_r))) for r in col_ratios]
         col_widths[-1] += w - sum(col_widths)
 
         grid_xml = "".join(f'<a:gridCol w="{cw}"/>' for cw in col_widths)
@@ -253,46 +260,45 @@ class _SlideBuilder:
 
         def _cell(txt: str, bg: str, txt_color: str, bold: bool, align: str) -> str:
             return (
-                f"<a:tc>"
-                f'<a:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/>'
+                "<a:tc>"
+                '<a:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/>'
                 f"{_para(txt, size_pt=font_pt, color=txt_color, bold=bold, align=align, space_after_pt=0)}"
-                f"</a:txBody>"
-                f'<a:tcPr marL="64000" marR="64000" marT="32000" marB="32000" anchor="ctr">'
+                "</a:txBody>"
+                '<a:tcPr marL="64000" marR="64000" marT="32000" marB="32000" anchor="ctr">'
                 f'<a:solidFill><a:srgbClr val="{bg}"/></a:solidFill>'
-                f'<a:lnL w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:lnL>'
-                f'<a:lnR w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:lnR>'
-                f'<a:lnT w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:lnT>'
-                f'<a:lnB w="6350"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:lnB>'
-                f"</a:tcPr>"
-                f"</a:tc>"
+                '<a:lnL w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:lnL>'
+                '<a:lnR w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:lnR>'
+                '<a:lnT w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:lnT>'
+                '<a:lnB w="6350"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:lnB>'
+                "</a:tcPr>"
+                "</a:tc>"
             )
 
-        trs = []
-        hdr_cells = "".join(
-            _cell(str(hdr), NAVY, WHITE, True, "r" if ci in right_cols else "l")
-            for ci, hdr in enumerate(headers)
-        )
-        trs.append(f'<a:tr h="{row_h}">{hdr_cells}</a:tr>')
-
+        trs = [
+            f'<a:tr h="{row_h}">'
+            + "".join(_cell(str(hdr), NAVY, WHITE, True, "r" if ci in right_cols else "l") for ci, hdr in enumerate(headers))
+            + "</a:tr>"
+        ]
         for ri, row in enumerate(rows):
             bg = BG_LIGHT if ri % 2 == 1 else WHITE
-            r_cells = "".join(
-                _cell(str(val), bg, SLATE_DARK, False, "r" if ci in right_cols else "l")
-                for ci, val in enumerate(row)
+            trs.append(
+                f'<a:tr h="{row_h}">'
+                + "".join(_cell(str(val), bg, SLATE_DARK, False, "r" if ci in right_cols else "l") for ci, val in enumerate(row))
+                + "</a:tr>"
             )
-            trs.append(f'<a:tr h="{row_h}">{r_cells}</a:tr>')
 
         self.shapes.append(
-            f'<p:graphicFrame>'
+            "<p:graphicFrame>"
             f'<p:nvGraphicFramePr><p:cNvPr id="{sid}" name="Table{sid}"/>'
-            f'<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'
+            '<p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'
             f'<p:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></p:xfrm>'
-            f'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
+            '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
             f'<a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>{grid_xml}</a:tblGrid>{"".join(trs)}</a:tbl>'
-            f"</a:graphicData></a:graphic></p:graphicFrame>"
+            "</a:graphicData></a:graphic></p:graphicFrame>"
         )
 
     def add_image(self, x: int, y: int, box_w: int, box_h: int, img_path: Path, media_counter: list[int]) -> None:
+        """Embed a PNG image scaled proportionally inside a target bounding box."""
         if not img_path.exists():
             return
         with PILImage.open(img_path) as im:
@@ -310,16 +316,17 @@ class _SlideBuilder:
 
         sid = self._alloc_id()
         self.shapes.append(
-            f'<p:pic>'
+            "<p:pic>"
             f'<p:nvPicPr><p:cNvPr id="{sid}" name="Pic{sid}"/>'
-            f'<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+            '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
             f'<p:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
             f'<p:spPr><a:xfrm><a:off x="{draw_x}" y="{draw_y}"/><a:ext cx="{draw_w}" cy="{draw_h}"/></a:xfrm>'
-            f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
-            f"</p:pic>"
+            '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
+            "</p:pic>"
         )
 
     def to_slide_xml(self) -> str:
+        """Serialize slide shapes into valid PresentationML XML."""
         return (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
@@ -327,8 +334,8 @@ class _SlideBuilder:
             'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
             "<p:cSld><p:spTree>"
             '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
-            "<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/>"
-            "<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
+            '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+            '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
             f'{"".join(self.shapes)}'
             "</p:spTree></p:cSld>"
             '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'
@@ -336,6 +343,7 @@ class _SlideBuilder:
         )
 
     def to_rels_xml(self) -> str:
+        """Serialize slide layout and embedded image relationships."""
         rels = [
             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
         ]
@@ -370,14 +378,12 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
         f"{slide_overrides}"
         "</Types>"
     )
-
     root_rels = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>'
         "</Relationships>"
     )
-
     pres_rels_items = [
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>',
         '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>',
@@ -396,7 +402,6 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
         f'{"".join(pres_rels_items)}'
         "</Relationships>"
     )
-
     presentation = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
@@ -408,23 +413,21 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
         '<p:notesSz cx="6858000" cy="9144000"/>'
         "</p:presentation>"
     )
-
     slide_master = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
         'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
-        "<p:cSld><p:bg><p:bgRef idx=\"1001\"><a:schemeClr val=\"bg1\"/></p:bgRef></p:bg><p:spTree>"
+        '<p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>'
         '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
-        "<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/>"
-        "<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
+        '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+        '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
         "</p:spTree></p:cSld>"
         '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" '
         'accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
         '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>'
         "</p:sldMaster>"
     )
-
     slide_master_rels = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
@@ -432,7 +435,6 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
         '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>'
         "</Relationships>"
     )
-
     slide_layout = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
@@ -440,40 +442,37 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
         'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">'
         '<p:cSld name="Blank"><p:spTree>'
         '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
-        "<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/>"
-        "<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
+        '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+        '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
         "</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>"
     )
-
     slide_layout_rels = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>'
         "</Relationships>"
     )
-
     theme = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="BluestockTheme">'
-        "<a:themeElements><a:clrScheme name=\"Bluestock\">"
+        '<a:themeElements><a:clrScheme name="Bluestock">'
         '<a:dk1><a:srgbClr val="0F2744"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'
         '<a:dk2><a:srgbClr val="1E293B"/></a:dk2><a:lt2><a:srgbClr val="F8FAFC"/></a:lt2>'
-        '<a:accent1><a:srgbClr val="0D9488"/></a:accent1><a:accent2><a:srgbClr val="0F2744"/></a:accent2>'
+        '<a:accent1><a:srgbClr val="1E3A8A"/></a:accent1><a:accent2><a:srgbClr val="0D9488"/></a:accent2>'
         '<a:accent3><a:srgbClr val="D97706"/></a:accent3><a:accent4><a:srgbClr val="2563EB"/></a:accent4>'
         '<a:accent5><a:srgbClr val="16A34A"/></a:accent5><a:accent6><a:srgbClr val="DC2626"/></a:accent6>'
-        '<a:hlink><a:srgbClr val="0D9488"/></a:hlink><a:folHlink><a:srgbClr val="475569"/></a:folHlink>'
+        '<a:hlink><a:srgbClr val="1E3A8A"/></a:hlink><a:folHlink><a:srgbClr val="475569"/></a:folHlink>'
         "</a:clrScheme>"
-        "<a:fontScheme name=\"SegoeUI\">"
+        '<a:fontScheme name="SegoeUI">'
         '<a:majorFont><a:latin typeface="Segoe UI"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>'
         '<a:minorFont><a:latin typeface="Segoe UI"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont>'
         "</a:fontScheme>"
-        "<a:fmtScheme name=\"Office\"><a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:fillStyleLst>"
-        "<a:lnStyleLst><a:ln w=\"9525\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln></a:lnStyleLst>"
-        "<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>"
-        "<a:bgFillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:bgFillStyleLst>"
+        '<a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>'
+        '<a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>'
+        '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'
+        '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>'
         "</a:fmtScheme></a:themeElements></a:theme>"
     )
-
     return {
         "[Content_Types].xml": content_types,
         "_rels/.rels": root_rels,
@@ -488,239 +487,223 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
 
 
 def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Path:
-    """Build 15-slide `reports/Presentation.pptx` backed by verified capstone outputs."""
+    """Build exact 12-slide `reports/Bluestock_MF_Presentation.pptx` backed by verified metrics."""
+    logger = get_logger("src.reporting.capstone_slides")
     m = collect_capstone_metrics()
     media_counter = [0]
     slides: list[_SlideBuilder] = []
 
     top_amc = m["aum_info"]["latest"].iloc[0]
+    latest_aum_dt = m["aum"]["date"].max()
+    total_amc_lcr = float(m["aum"].loc[m["aum"]["date"] == latest_aum_dt, "aum_crore"].sum()) / 100000.0
     sip_info = m["sip_info"]
     fol_info = m["fol_info"]
-    top_sc = m["scorecard_df"]
-    top_var = m["var_df"]
+    sc_df = m["scorecard_df"]
+    var_df = m["var_df"]
     cont = m["sip_cont_summary"]
     coh = m["cohort_df"]
     hhi = m["hhi_df"]
     ab = m["ab_df"]
 
-    # Slide 1: Title slide
+    # Slide 1 — Title
     s1 = _SlideBuilder(1, "", is_cover=True)
     s1.add_textbox(
-        _in(0.8), _in(1.2), _in(5.2), _in(0.4),
-        [_para("BLUESTOCK FINTECH CAPSTONE", size_pt=12, color=TEAL, bold=True)],
+        _in(0.8), _in(1.15), _in(4.8), _in(0.42),
+        [_para("BLUESTOCK FINTECH CAPSTONE", size_pt=12, color="5EEAD4", bold=True)],
         fill="164E63",
     )
     s1.add_textbox(
-        _in(0.8), _in(1.85), _in(11.7), _in(1.7),
+        _in(0.8), _in(1.80), _in(11.7), _in(1.75),
         [
-            _para("Mutual Fund Analytics Pipeline", size_pt=38, color=WHITE, bold=True, space_after_pt=6),
-            _para("Quantitative Performance, Tail Risk & Investor Intelligence", size_pt=22, color="CBD5E1", space_after_pt=0),
+            _para("Bluestock Mutual Fund Analytics", size_pt=38, color=WHITE, bold=True, space_after_pt=8),
+            _para("End-to-End Data Engineering and Analytics Project", size_pt=22, color="CBD5E1", space_after_pt=0),
         ],
     )
     s1.add_textbox(
-        _in(0.8), _in(4.1), _in(11.7), _in(1.1),
+        _in(0.8), _in(3.85), _in(11.7), _in(1.3),
         [
-            _para("40 Mutual Fund Schemes  |  10 Cleaned Datasets  |  93,888 SQLite Warehouse Rows  |  5,000 Investors", size_pt=14, color="94A3B8", space_after_pt=6),
-            _para("End-to-End Pipeline: Python · Pandas · SciPy · SQLAlchemy · SQLite · Plotly · Seaborn · Pytest", size_pt=13, color=TEAL, bold=True, space_after_pt=0),
+            _para("Prepared by: Aditya Patil   |   Completion Date: " + COMPLETION_DATE, size_pt=15, color=WHITE, bold=True, space_after_pt=8),
+            _para("10 Cleaned Datasets  |  40 Schemes  |  93,888 SQLite Warehouse Rows  |  5,000 Investors", size_pt=13, color="94A3B8", space_after_pt=6),
+            _para("Tech Stack: Python · Pandas · NumPy · SciPy · SQLAlchemy · SQLite · Plotly · Seaborn · Power BI Kit · Pytest", size_pt=12, color="5EEAD4", bold=True, space_after_pt=0),
         ],
-    )
-    s1.add_textbox(
-        _in(0.8), _in(6.05), _in(11.7), _in(0.6),
-        [_para("Repository: Bluestock-Mutual-Fund-Analytics   |   Verified Deliverables D1–D7 & Quantitative Risk Modules", size_pt=12, color="CBD5E1")],
     )
     slides.append(s1)
 
-    # Slide 2: Project Overview
-    s2 = _SlideBuilder(2, "Project Overview", "Full-lifecycle mutual fund data engineering and analytics architecture")
-    s2.add_kpi_card(_in(0.5), _in(1.25), _in(2.9), _in(1.25), "40 Schemes", "Across 10 Leading Indian AMCs")
-    s2.add_kpi_card(_in(3.65), _in(1.25), _in(2.9), _in(1.25), "93,888 Rows", "14-Table Star Schema + 3 Views")
-    s2.add_kpi_card(_in(6.80), _in(1.25), _in(2.9), _in(1.25), "19+2 Charts", "High-DPI EDA & Quantitative Visuals")
-    s2.add_kpi_card(_in(9.95), _in(1.25), _in(2.88), _in(1.25), "18 / 18 PASS", "Data Quality & 0 FK Violations")
+    # Slide 2 — Problem & Objectives
+    s2 = _SlideBuilder(2, "Problem Statement & Project Objectives", "Addressing mutual fund data fragmentation with automated pipelines and audited metrics")
     s2.add_bullet_card(
-        _in(0.5), _in(2.75), _in(6.0), _in(4.0),
-        "Core Engineering Modules",
+        _in(0.5), _in(1.25), _in(5.95), _in(5.55),
+        "Industry Analytical Challenges",
         [
-            "D1 ETL Pipeline: Automated 11-step workflow with quarantine logging.",
-            "D2 SQLite Warehouse: SQLAlchemy loader, strict FK pragmas & 10 SQL queries.",
-            "D3 EDA Notebook: 19 charts examining AUM, SIPs, flows, demographics & sectors.",
-            "D4 Performance Analytics: CAGR, Sharpe, Sortino, OLS Alpha/Beta & Drawdown.",
+            "Disconnected CSV exports across daily NAVs, AMC AUM snapshots, macro SIP flows, and investor ledgers.",
+            "Analytical distortions: holiday forward-filling, calendar vs 252d annualisation gaps, and raw OLS alpha ignoring Rf = 6.5%.",
+            "Investor retention blind spots from mixing Redemptions into gross purchases.",
+            "Lack of reproducible database schemas and automated quality checks.",
         ],
     )
     s2.add_bullet_card(
-        _in(6.75), _in(2.75), _in(6.08), _in(4.0),
-        "Risk, Intelligence & Capstone Deliverables",
+        _in(6.75), _in(1.25), _in(6.08), _in(5.55),
+        "Capstone Objectives & Outcomes",
         [
-            "D5 Power BI Toolkit: 19 prepared CSVs, DAX library, M script & layout spec.",
-            "D6 Advanced Analytics: VaR/CVaR, Rolling Sharpe, Cohorts, SIP Continuity & HHI.",
-            "Recommender Engine: Rule-based Top-3 matching strictly within Risk Grade.",
-            "D7 Executive Reporting: Verified Final PDF Report & 15-Slide Presentation.",
+            "Automated 11-step ETL + master pipeline (scripts/run_pipeline.py) with quarantine isolation.",
+            "14-table SQLite star schema with 0 FK violations & 10 verified analytical queries.",
+            "19 EDA visualizations + comprehensive Performance & Tail-Risk metrics (40 schemes).",
+            "Power BI prep toolkit (19 CSVs + DAX/M), Final PDF Report, PPTX & Bonus B1–B5.",
         ],
+        accent=TEAL,
     )
     slides.append(s2)
 
-    # Slide 3: Problem Statement & Objectives
-    s3 = _SlideBuilder(3, "Problem Statement & Objectives", "Bridging fragmented mutual fund telemetry into audited investment intelligence")
-    s3.add_bullet_card(
-        _in(0.5), _in(1.30), _in(5.9), _in(5.45),
-        "Industry Challenges Addressed",
+    # Slide 3 — Data Sources
+    s3 = _SlideBuilder(3, "Data Sources & Verified Coverage", "10 canonical datasets (87,533 records) plus 6 standalone live MFAPI feeds")
+    s3.add_table(
+        _in(0.5), _in(1.25), _in(12.33), _in(5.55),
+        ["Dataset", "Rows", "Date Span / Coverage", "Target DB Table(s)", "Verified Audit Status"],
         [
-            "Disparate Feeds: Daily NAV curves, AMFI macro SIP/folio snapshots, and transaction logs live in unlinked CSV files.",
-            "Metric Pitfalls: Calendar vs. 252-day annualisation, forward-filled holiday bias, and mixing AMC vs. scheme AUM.",
-            "Unadjusted Alpha Leakage: Raw regression intercepts overstate riskless Liquid alpha when Rf = 6.5% is omitted.",
-            "Retail Drop-Off Blindness: Need reliable SIP continuity gaps and redemption-excluded cohort sizing.",
-        ],
-    )
-    s3.add_bullet_card(
-        _in(6.75), _in(1.30), _in(6.08), _in(5.45),
-        "Capstone Engineering Objectives",
-        [
-            "Enforce strict schema & domain validation (NAV > 0, TER 0.1%–2.5%, positive cashflows) with rejection quarantine.",
-            "Warehouse clean facts & dimensions into bluestock_mf.db via SQLAlchemy with 0 referential orphans.",
-            "Standardize risk-adjusted ranking (0–100 Composite Scorecard) and historical tail-risk quantification (VaR/CVaR).",
-            "Maintain complete transparency: document missing 5Y history (4.40-yr span) and tooling constraints openly.",
-        ],
-    )
-    slides.append(s3)
-
-    # Slide 4: Dataset Overview
-    s4 = _SlideBuilder(4, "Dataset Overview", "10 canonical datasets (87,533 source rows) across market, macro & investor ledgers")
-    s4.add_table(
-        _in(0.5), _in(1.25), _in(12.33), _in(5.5),
-        ["Dataset", "Clean Rows", "Date Span / Coverage", "Target DB Table(s)", "Rejection Audit"],
-        [
-            ["01_fund_master_clean.csv", "40", "40 Schemes, 10 AMCs", "dim_funds, dim_fund_houses", "0 rejected"],
-            ["02_nav_history_clean.csv", "46,000", "2022-01-03 to 2026-05-29", "fact_nav_history, dim_date", "0 rejected (0 wknds)"],
-            ["03_aum_by_fund_house_clean.csv", "90", "2022–2025 (9 snapshots)", "fact_aum_by_fund_house", "0 rejected"],
+            ["01_fund_master_clean.csv", "40", "40 Schemes, 10 AMCs", "dim_funds, dim_fund_houses", "TER 0.55%–1.64%"],
+            ["02_nav_history_clean.csv", "46,000", "2022-01-03 to 2026-05-29", "fact_nav_history, dim_date", "0 weekends; nav > 0"],
+            ["03_aum_by_fund_house_clean.csv", "90", "2022–2025 (9 snapshots)", "fact_aum_by_fund_house", f"Dec 2025 = ₹{total_amc_lcr:.2f}L Cr"],
             ["04_monthly_sip_inflows_clean.csv", "48", "2022-01 to 2025-12", "fact_monthly_sip_inflows", "12 expected 2022 YoY NULL"],
-            ["05_category_inflows_clean.csv", "144", "12 Categories (FY 2024–25)", "fact_category_inflows", "0 rejected"],
-            ["06_industry_folio_count_clean.csv", "21", "2022-01 to 2025-12", "fact_industry_folio_count", "0 rejected"],
-            ["07_scheme_performance_clean.csv", "40", "40 Schemes (19 cols)", "fact_scheme_performance", "0 rejected"],
+            ["05_category_inflows_clean.csv", "144", "12 Categories (FY 2024–25)", "fact_category_inflows", "All 12 net-positive"],
+            ["06_industry_folio_count_clean.csv", "21", "2022-01 to 2025-12", "fact_industry_folio_count", "13.26 Cr to 26.12 Cr"],
+            ["07_scheme_performance_clean.csv", "40", "40 Schemes (19 cols)", "fact_scheme_performance", "5 risk_grade tiers"],
             ["08_investor_transactions_clean.csv", "32,778", "2024-01-01 to 2025-05-30", "dim_investors, fact_tx", "5,000 unique investors"],
-            ["09_portfolio_holdings_clean.csv", "322", "34 Equity funds (2025-12-31)", "fact_portfolio_holdings", "6 Debt funds N/A"],
-            ["10_benchmark_indices_clean.csv", "8,050", "7 Benchmarks x 1,150 dates", "fact_benchmark_indices", "NIFTY50 & NIFTY100"],
+            ["09_portfolio_holdings_clean.csv", "322", "2025-12-31 (34 Equity)", "fact_portfolio_holdings", "6 Debt funds N/A"],
+            ["10_benchmark_indices_clean.csv", "8,050", "2022-01-03 to 2026-05-29", "fact_benchmark_indices", "7 indices (NIFTY50/100)"],
         ],
-        col_ratios=[2.7, 1.1, 2.3, 2.5, 2.0],
+        col_ratios=[2.7, 0.9, 2.3, 2.5, 2.2],
         font_pt=10.0,
         right_cols={1},
     )
+    slides.append(s3)
+
+    # Slide 4 — ETL Architecture
+    s4 = _SlideBuilder(4, "ETL Pipeline Architecture", "Data Sources -> Extraction -> Cleaning -> Transformation -> SQLite -> Analytics -> Power BI")
+    steps = [
+        ("1. Sources", "10 Raw CSVs\n6 MFAPI Feeds", INDIGO),
+        ("2. Extraction", "read_csv.py\nAMFI Profiling", INDIGO),
+        ("3. Cleaning", "nav > 0, amt > 0\nQuarantine Log", TEAL),
+        ("4. Transform", "ISO Dates & Keys\nZero Ffill", TEAL),
+        ("5. SQLite", "14 Tables (93,888)\n0 FK Violations", NAVY),
+        ("6. Analytics", "EDA, Perf & Risk\nMonte Carlo/HHI", INDIGO),
+        ("7. Power BI", "19 CSVs + DAX\nPDF / PPTX", TEAL),
+    ]
+    box_w = _in(1.62)
+    gap = _in(0.16)
+    start_x = _in(0.5)
+    for idx, (hdr, body, col) in enumerate(steps):
+        bx = start_x + idx * (box_w + gap)
+        s4.add_rect(bx, _in(1.35), box_w, _in(1.55), fill=BG_LIGHT, border=col, border_pt=1.5)
+        s4.add_rect(bx, _in(1.35), box_w, _in(0.36), fill=col)
+        s4.add_textbox(bx + _in(0.05), _in(1.38), box_w - _in(0.10), _in(0.30), [_para(hdr, size_pt=11, color=WHITE, bold=True, align="c", space_after_pt=0)], pad_in=0.02)
+        s4.add_textbox(bx + _in(0.06), _in(1.82), box_w - _in(0.12), _in(1.0), [_para(body, size_pt=10.5, color=SLATE_DARK, align="c", space_after_pt=0)], pad_in=0.04)
+
+    s4.add_bullet_card(
+        _in(0.5), _in(3.15), _in(12.33), _in(2.25),
+        "Orchestration & Quality Highlights (scripts/run_pipeline.py & src/main.py)",
+        [
+            "Master Pipeline CLI: Coordinates ETL -> Validation -> SQLite Load -> Performance -> Advanced Analytics cleanly.",
+            "Strict Quality Enforcement: 18/18 checks pass; quarantined 1 invalid live NAV row (nav = 0.0 on 2013-04-07).",
+            "Git Hygiene Fixed: bluestock_mf.db excluded via .gitignore (*.db) while remaining reproducible locally in 4.20s.",
+        ],
+    )
+    s4.add_kpi_card(_in(0.5), _in(5.60), _in(3.9), _in(1.25), "87,533", "Core Clean Records Written")
+    s4.add_kpi_card(_in(4.7), _in(5.60), _in(3.9), _in(1.25), "18 / 18 PASS", "Automated Data Quality Checks")
+    s4.add_kpi_card(_in(8.9), _in(5.60), _in(3.93), _in(1.25), "10 / 10 PASS", "SQL Queries & 0 FK Violations")
     slides.append(s4)
 
-    # Slide 5: ETL Pipeline Architecture
-    s5 = _SlideBuilder(5, "ETL Pipeline Architecture", "Repeatable, idempotent 11-step automation via scripts/etl_pipeline.py & src/main.py")
-    s5.add_bullet_card(
-        _in(0.5), _in(1.25), _in(6.0), _in(4.1),
-        "Pipeline Execution Flow",
-        [
-            "Steps 1–2: Extract 10 CSVs via pathlib.Path & inspect nulls/duplicates.",
-            "Steps 3–5: Clean types/dates, validate bounds & quarantine invalid live NAVs.",
-            "Steps 6–7: Execute sql/schema.sql & load SQLite via SQLAlchemy to_sql().",
-            "Steps 8–9: Run 18 Data Quality checks & 10 SQL query validations.",
-            "Steps 10–11: Write audit Markdown reports & Day 3 scorecard metrics (4.20s).",
-        ],
-    )
-    s5.add_bullet_card(
-        _in(6.75), _in(1.25), _in(6.08), _in(4.1),
-        "Data Quality & Governance Controls",
-        [
-            "Strict Positivity: Enforces nav > 0 and amount_inr > 0 across ledgers.",
-            "Expense Ratio Guard: Enforces SEBI-consistent range 0.1% to 2.5%.",
-            "Holiday Integrity: 0 weekend rows; returns never forward-fill holidays.",
-            "Live NAV Quarantine: Isolated nav=0.0 row (2013-04-07, AMFI 120503).",
-            "Git Hygiene: Added *.db to .gitignore & untracked bluestock_mf.db.",
-        ],
-    )
-    s5.add_kpi_card(_in(0.5), _in(5.6), _in(3.85), _in(1.2), "87,533", "Core Clean Records Processed")
-    s5.add_kpi_card(_in(4.65), _in(5.6), _in(3.85), _in(1.2), "1 Row Quarantined", "live_nav_rejected.csv (nav = 0.0)")
-    s5.add_kpi_card(_in(8.80), _in(5.6), _in(4.03), _in(1.2), "4.20 Seconds", "End-to-End Idempotent Runtime")
+    # Slide 5 — EDA Highlights I (Industry AUM & AMC Analysis)
+    s5 = _SlideBuilder(5, "EDA Highlights I — Industry AUM & AMC Concentration", "SBI MF leads at ₹12.50L Cr (19.92% share); tracked 10-AMC AUM reached ₹62.74L Cr in Dec 2025")
+    s5.add_image(_in(0.5), _in(1.25), _in(6.05), _in(3.95), EDA_CHARTS_DIR / "02_aum_growth.png", media_counter)
+    s5.add_image(_in(6.78), _in(1.25), _in(6.05), _in(3.95), EDA_CHARTS_DIR / "02b_top_fund_houses.png", media_counter)
+    s5.add_kpi_card(_in(0.5), _in(5.40), _in(3.9), _in(1.40), f"₹{total_amc_lcr:.2f}L Cr", "10-AMC Total AUM (Dec 2025)")
+    s5.add_kpi_card(_in(4.7), _in(5.40), _in(3.9), _in(1.40), f"₹{top_amc['aum_lakh_crore']:.2f}L Cr", "SBI Mutual Fund AUM (+106.6% Growth)")
+    s5.add_kpi_card(_in(8.9), _in(5.40), _in(3.93), _in(1.40), "1,522 / 40", "AMC Schemes / Detailed Tracked Schemes")
     slides.append(s5)
 
-    # Slide 6: Database Design
-    s6 = _SlideBuilder(6, "SQLite Star Schema Design", "14 normalized tables, 3 analytical views, PRAGMA foreign_keys = ON, 0 FK violations")
-    s6.add_table(
-        _in(0.5), _in(1.25), _in(6.3), _in(5.5),
-        ["Star Schema Table", "Type", "Rows"],
-        [
-            ["dim_fund_houses", "Dimension", "10"],
-            ["dim_funds", "Dimension", "40"],
-            ["dim_investors", "Dimension", "5,000"],
-            ["dim_date", "Dimension", "1,297"],
-            ["dim_months", "Dimension", "48"],
-            ["fact_nav_history", "Fact", "46,000"],
-            ["fact_investor_transactions", "Fact", "32,778"],
-            ["fact_benchmark_indices", "Fact", "8,050"],
-            ["fact_portfolio_holdings", "Fact", "322"],
-            ["fact_category_inflows", "Fact", "144"],
-            ["fact_aum_by_fund_house", "Fact", "90"],
-            ["fact_monthly_sip_inflows / folio / perf", "Fact (3)", "109"],
-        ],
-        col_ratios=[3.2, 1.3, 1.2],
-        font_pt=9.5,
-        right_cols={2},
-    )
-    s6.add_bullet_card(
-        _in(7.05), _in(1.25), _in(5.78), _in(5.5),
-        "SQL & Warehouse Verification",
-        [
-            "SQLAlchemy create_engine() + DataFrame.to_sql() batch loading.",
-            "3 Prebuilt Views: vw_scheme_summary, vw_investor_flow_summary, vw_fund_house_aum_share.",
-            "10 / 10 Analytical Queries Verified: Top 5 AUM, Monthly Avg NAV, SIP YoY Growth, State Flows, Low TER (< 1%).",
-            "Indexed Joins on amfi_code, date, investor_id & sector.",
-            "database_validation_report.md confirms 0 FK check errors.",
-        ],
-    )
+    # Slide 6 — EDA Highlights II (Investor Transactions & Categories)
+    s6 = _SlideBuilder(6, "EDA Highlights II — Investor Transactions & Category Flows", "SIP inflows hit ₹31,002 Cr (+169.2%); Liquid leads FY25 flows (48.41%); T30 cities 66.72%")
+    s6.add_image(_in(0.5), _in(1.25), _in(6.05), _in(3.95), EDA_CHARTS_DIR / "06_state_wise_sip.png", media_counter)
+    s6.add_image(_in(6.78), _in(1.25), _in(6.05), _in(3.95), EDA_CHARTS_DIR / "04_category_inflows_heatmap.png", media_counter)
+    s6.add_kpi_card(_in(0.5), _in(5.40), _in(3.9), _in(1.40), f"₹{sip_info['ath_inflow_crore']:,.0f} Cr", "Peak Monthly SIP (Dec 2025)")
+    s6.add_kpi_card(_in(4.7), _in(5.40), _in(3.9), _in(1.40), f"{fol_info['end_folios_crore']:.2f} Cr", "Dec 2025 Folios (+96.98% vs Jan 2022)")
+    s6.add_kpi_card(_in(8.9), _in(5.40), _in(3.93), _in(1.40), "66.72% T30", "SIP Volume Share (32,778 Tx, 12 States)")
     slides.append(s6)
 
-    # Slide 7: EDA Findings
-    s7 = _SlideBuilder(7, "Exploratory Data Analysis Highlights", "SBI Mutual Fund at ₹12.50L Cr AUM; SIPs reached ₹31,002 Cr (+169.2%); Folios +96.98%")
-    s7.add_image(_in(0.5), _in(1.25), _in(6.05), _in(3.85), EDA_CHARTS_DIR / "02_aum_growth.png", media_counter)
-    s7.add_image(_in(6.78), _in(1.25), _in(6.05), _in(3.85), EDA_CHARTS_DIR / "03_sip_inflows.png", media_counter)
-    s7.add_kpi_card(_in(0.5), _in(5.35), _in(3.85), _in(1.35), f"₹{top_amc['aum_lakh_crore']:.2f} Lakh Cr", "SBI MF AUM (Dec 2025, 19.92% Share)")
-    s7.add_kpi_card(_in(4.65), _in(5.35), _in(3.85), _in(1.35), f"₹{sip_info['ath_inflow_crore']:,.0f} Cr", f"All-Time Peak Monthly SIP ({sip_info['ath_month']})")
-    s7.add_kpi_card(_in(8.80), _in(5.35), _in(4.03), _in(1.35), f"+{fol_info['pct_growth']:.2f}%", f"Folio Growth ({fol_info['start_folios_crore']:.2f} to {fol_info['end_folios_crore']:.2f} Cr)")
-    slides.append(s7)
-
-    # Slide 8: Performance Analytics
-    s8 = _SlideBuilder(8, "Performance Analytics & Composite Scorecard", "Dual Calendar & 252-Day CAGR, Sharpe (Rf=6.5%), CAPM Jensen Alpha, Benchmark Comparison")
-    s8.add_image(_in(0.5), _in(1.25), _in(6.25), _in(4.25), BENCHMARK_COMPARISON_PNG_PATH, media_counter)
-    sc_top5 = [
+    # Slide 7 — Performance Metrics I (Daily Returns, CAGR, Sharpe, Sortino)
+    s7 = _SlideBuilder(7, "Performance Metrics I — Returns, CAGR, Sharpe & Sortino", "Calendar & 252-Trading-Day CAGR across 40 schemes; Rf = 6.5% repo-proxy risk-free benchmark")
+    s7.add_bullet_card(
+        _in(0.5), _in(1.25), _in(5.55), _in(5.55),
+        "Core Formulas & Audit Verification",
+        [
+            "Daily Return: (NAV_t / NAV_{t-1}) - 1 isolated strictly per AMFI scheme with 0 holiday forward-filling.",
+            "Dual CAGR: Calendar-elapsed (365.25d) and Trading-Day ((NAV_end/NAV_start)^(252/days) - 1); 5Y CAGR explicitly N/A (4.40y span).",
+            "Sharpe Ratio: ((mean(r - Rf_d)) / std(r)) * sqrt(252) using 6.5% annual Rf assumption.",
+            "Sortino Ratio: Isolates downside deviation below MAR = 0 on excess returns.",
+        ],
+        size_pt=11.5,
+    )
+    sc_top6 = [
         [
             int(r["Rank"]),
-            r["Fund Name"][:29] + ("..." if len(r["Fund Name"]) > 29 else ""),
+            r["Fund Name"].replace(" - Regular - Growth", " (Reg)").replace(" - Regular Plan - Growth", " (Reg)").replace(" - Direct - Growth", " (Dir)"),
             f"{r['3Y CAGR']*100:.1f}%",
             f"{r['Sharpe Ratio']:.2f}",
+            f"{r['Sortino Ratio']:.2f}",
             f"{r['Composite Score']:.1f}",
         ]
-        for _, r in top_sc.head(5).iterrows()
+        for _, r in sc_df.head(6).iterrows()
     ]
-    s8.add_table(
-        _in(6.95), _in(1.25), _in(5.88), _in(2.95),
-        ["Rk", "Top Scored Fund", "3Y CAGR", "Sharpe", "Score"],
-        sc_top5,
-        col_ratios=[0.5, 3.0, 1.0, 0.9, 0.9],
+    s7.add_table(
+        _in(6.25), _in(1.25), _in(6.58), _in(3.65),
+        ["Rk", "Top Scored Fund", "3Y CAGR", "Sharpe", "Sortino", "Score"],
+        sc_top6,
+        col_ratios=[0.45, 3.1, 0.9, 0.85, 0.85, 0.8],
         font_pt=9.5,
-        right_cols={0, 2, 3, 4},
+        right_cols={0, 2, 3, 4, 5},
     )
+    s7.add_image(_in(6.25), _in(5.00), _in(6.58), _in(1.90), BENCHMARK_COMPARISON_PNG_PATH, media_counter)
+    slides.append(s7)
+
+    # Slide 8 — Performance Metrics II (Alpha, Beta, Max Drawdown, VaR & CVaR)
+    s8 = _SlideBuilder(8, "Performance Metrics II — Alpha, Beta, Drawdown, VaR & CVaR", "OLS market-model vs CAPM Jensen Alpha (Rf=6.5%) and 95% daily downside tail-loss audit")
+    s8.add_image(_in(0.5), _in(1.25), _in(6.35), _in(3.85), ROLLING_SHARPE_CHART_PATH, media_counter)
     liq_ab = ab.loc[ab["Scheme Code"] == 120507].iloc[0]
+    mirae_ab = ab.loc[ab["Scheme Code"] == 148567].iloc[0]
     s8.add_bullet_card(
-        _in(6.95), _in(4.35), _in(5.88), _in(2.45),
-        "Formula Audit Verified",
+        _in(7.05), _in(1.25), _in(5.78), _in(3.85),
+        "Attribution & Downside Risk Findings",
         [
-            f"CAPM Jensen Alpha separates excess skill from Rf (Liquid 120507: {liq_ab['CAPM Jensen Alpha (Annualized)']*100:.2f}% vs {liq_ab['Annualized Alpha']*100:.2f}% raw).",
-            "5Y CAGR explicitly N/A (history = 4.40 yrs < 5.0 yrs).",
+            "OLS Beta vs Nifty 100: Low R^2 (< 0.003) reflects independent scheme paths.",
+            f"CAPM Jensen Alpha Audit: Liquid 120507 adjusts from {liq_ab['Annualized Alpha']*100:.2f}% raw to {liq_ab['CAPM Jensen Alpha (Annualized)']*100:.2f}%; 148567 = {mirae_ab['CAPM Jensen Alpha (Annualized)']*100:.2f}%.",
+            "Max Drawdown: Ranges from -0.10% (Liquid) to -52.57% (SBI Small Cap Direct).",
+            f"VaR/CVaR (95%): ABSL Small Cap {var_df.iloc[0]['CVaR 95% (Positive Loss)']*100:.2f}% loss vs Liquid {var_df.iloc[-1]['CVaR 95% (Positive Loss)']*100:.2f}%.",
         ],
         size_pt=11.0,
     )
+    var_show = [
+        [r["Scheme Name"], r["Risk Grade"], f"{r['VaR 95% (Positive Loss)']*100:.2f}%", f"{r['CVaR 95% (Positive Loss)']*100:.2f}%"]
+        for _, r in pd.concat([var_df.head(2), var_df.tail(2)]).iterrows()
+    ]
+    s8.add_table(
+        _in(0.5), _in(5.25), _in(12.33), _in(1.65),
+        ["Tail Risk Extremes (40 Schemes)", "Risk Grade", "VaR 95% Loss", "CVaR 95% Loss"],
+        var_show,
+        col_ratios=[5.0, 1.5, 1.5, 1.5],
+        font_pt=9.5,
+        right_cols={2, 3},
+    )
     slides.append(s8)
 
-    # Slide 9: Power BI Dashboard
-    s9 = _SlideBuilder(9, "Power BI Dashboard Architecture & Blocker Audit", "Prepared 19 CSV model tables, DAX measure library, M queries & 4-page design blueprint")
+    # Slide 9 — Dashboard Status I (Industry Overview & Fund Performance)
+    s9 = _SlideBuilder(9, "Power BI Dashboard Status I — Industry Overview & Fund Performance", "Honest evidence flag: PBIX/screenshots pending GUI save; star-schema model & DAX kit verified")
     s9.add_textbox(
-        _in(0.5), _in(1.22), _in(12.33), _in(0.90),
+        _in(0.5), _in(1.22), _in(12.33), _in(0.95),
         [
-            _para("TRANSPARENT TOOLING AUDIT: bluestock_mf.pbix Not Auto-Generated Headlessly", size_pt=12.5, color="92400E", bold=True, space_after_pt=2),
+            _para("MISSING SCREENSHOTS FLAGGED HONESTLY — NO FABRICATED IMAGES", size_pt=12, color="92400E", bold=True, space_after_pt=2),
             _para(
-                "Power BI Desktop 2.161.851.0 is a GUI Store app without CLI/COM automation for .pbix binary compilation. "
-                "Instead of fabricating screenshots, all 19 star-schema CSV datasets, DAX measures & M scripts are ready for 1-click Desktop import.",
+                "Store Power BI Desktop (2.161.851.0) lacks CLI/COM headless PBIX compilation. All 19 prepared CSV tables (101,071 rows), M queries, "
+                "and 28 DAX measures are ready in dashboard/ for opening & saving bluestock_mf_dashboard.pbix manually.",
                 size_pt=10.5, color=SLATE_DARK, space_after_pt=0,
             ),
         ],
@@ -728,192 +711,103 @@ def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Pa
         border=AMBER_BORDER,
     )
     s9.add_bullet_card(
-        _in(0.5), _in(2.35), _in(6.0), _in(4.45),
-        "Prepared 4-Page Design Specification",
+        _in(0.5), _in(2.40), _in(6.0), _in(4.40),
+        "Page 1 Spec — Industry Overview",
         [
-            "Page 1 Executive Overview: AMC AUM, Monthly SIPs, Folios, Fund House share.",
-            "Page 2 Fund Performance: Normalized NAV, CAGR, Sharpe, CAPM Alpha & Beta.",
-            "Page 3 Investor Analytics: Cohorts, Demographics, State SIPs, T30/B30, Continuity.",
-            "Page 4 Risk & Advanced: VaR/CVaR, Rolling Sharpe, Sector HHI & Scorecard.",
+            f"Verified KPIs: ₹{total_amc_lcr:.2f}L Cr 10-AMC AUM | ₹{sip_info['ath_inflow_crore']:,.0f} Cr Peak SIP.",
+            f"Verified KPIs: {fol_info['end_folios_crore']:.2f} Cr Folios | 1,522 AMC Schemes (40 Tracked).",
+            "Visuals: 2022–2025 AMC AUM trend line + AMC AUM comparison bar.",
+            "Slicers: Year dropdown + Fund House + Asset Category.",
         ],
     )
     s9.add_bullet_card(
-        _in(6.75), _in(2.35), _in(6.08), _in(4.45),
-        "Interactive Controls & Engineered Artifacts",
+        _in(6.75), _in(2.40), _in(6.08), _in(4.40),
+        "Page 2 Spec — Fund Performance",
         [
-            "Mandatory Slicers (>= 2/page): Date Range, Fund House, Category, Risk Grade, Cohort.",
-            "dashboard/prepare_powerbi_data.py -> 19 CSV tables (101,071 rows).",
-            "dashboard/dax_measures.dax -> 28 copy-ready DAX KPIs & ratios.",
-            "dashboard/power_query_m.pq -> Parameterized pPreparedDataDir ingestion.",
+            "Risk-Return Scatter: X = Return, Y = Std Dev, Bubble = Scheme AUM.",
+            "Scorecard Matrix: Conditional green/red formatting + sortable ratios.",
+            "NAV vs Nifty 100 Normalized Base-100 trend + Drill-through NAV detail.",
+            "Slicers: Fund House, Category, Plan (Regular/Direct).",
         ],
+        accent=TEAL,
     )
     slides.append(s9)
 
-    # Slide 10: Investor Analytics
-    s10 = _SlideBuilder(10, "Investor Demographics, Cohorts & SIP Continuity", "5,000 investors across 12 states; Cohort 2024 ₹225.81 Cr gross purchases; T30 share 66.72%")
-    s10.add_image(_in(0.5), _in(1.25), _in(5.9), _in(3.65), EDA_CHARTS_DIR / "06b_t30_b30_distribution.png", media_counter)
-    coh_rows = [
+    # Slide 10 — Dashboard Status II (Investor Analytics & SIP Market Trends)
+    s10 = _SlideBuilder(10, "Power BI Dashboard Status II — Investor Analytics & SIP Trends", "Page 3 & Page 4 engineered specifications, cohorts, SIP continuity & HHI metrics")
+    s10.add_bullet_card(
+        _in(0.5), _in(1.25), _in(6.0), _in(3.55),
+        "Page 3 Spec — Investor Analytics",
         [
-            int(r["Cohort Year"]),
-            f"{int(r['Unique Investors']):,}",
-            f"₹{r['Average SIP Amount (INR)']:,.0f}",
-            f"₹{r['Total Invested (INR Crore)']:.2f} Cr",
-        ]
-        for _, r in coh.iterrows()
-    ]
-    s10.add_table(
-        _in(6.65), _in(1.25), _in(6.18), _in(1.85),
-        ["Cohort Year", "Investors", "Avg SIP Amount", "Gross Purchases*"],
-        coh_rows,
-        col_ratios=[1.2, 1.2, 1.8, 1.9],
-        font_pt=10.5,
-        right_cols={0, 1, 2, 3},
+            "Visuals: State-wise transaction bar, SIP/Lumpsum/Redemption donut.",
+            "Visuals: Age group vs avg SIP bar, Monthly transaction trend line.",
+            f"Verified Metrics: Cohort 2024 ₹{coh.iloc[0]['Total Invested (INR Crore)']:.2f} Cr gross; {cont['continuity_rate_pct']:.2f}% Regular SIPs.",
+            "Slicers: State, Age Group, City Tier (T30 66.72% vs B30 33.28%).",
+        ],
     )
     s10.add_bullet_card(
-        _in(6.65), _in(3.30), _in(6.18), _in(3.5),
-        "SIP Continuity & Demographic Takeaways",
+        _in(6.75), _in(1.25), _in(6.08), _in(3.55),
+        "Page 4 Spec — SIP & Market Trends + Risk",
         [
-            "*Gross purchases exclude Redemptions (₹123.31 Cr in 2024; ₹1.15 Cr in 2025).",
-            f"Eligible >= 6 SIPs: {cont['eligible_investors']:,} / {cont['total_sip_investors']:,} SIP investors.",
-            f"Regular (<= 35d): {cont['regular_investors']} ({cont['continuity_rate_pct']:.2f}%) | At-Risk: {cont['at_risk_investors']:,} ({cont['at_risk_pct']:.2f}%).",
-            "Demographics: Ages 26–35 lead (40.66%), 66.74% Male / 33.26% Female.",
+            "Combo Chart: Monthly SIP inflow columns vs Nifty 50 secondary line (2022–2025).",
+            "Matrix Heatmap: Category monthly net inflows (conditional color scale) + Top 5 FY25.",
+            f"Risk Specs: Equity HHI ({len(hhi)} funds, 0.1241–0.2968) + Strict-Grade Recommender.",
+            "Interactivity: Drill-through to NAV Detail, Page Navigator & Clear Filters.",
         ],
-        size_pt=11.5,
+        accent=TEAL,
     )
-    s10.add_kpi_card(_in(0.5), _in(5.15), _in(2.85), _in(1.65), "66.72%", "T30 City-Tier Share of SIP Volume")
-    s10.add_kpi_card(_in(3.55), _in(5.15), _in(2.85), _in(1.65), f"{cont['mean_avg_gap_days']:.1f} Days", "Mean Eligible Inter-SIP Gap")
+    s10.add_kpi_card(_in(0.5), _in(5.05), _in(3.9), _in(1.75), "19 CSVs", "Star Schema Tables in prepared_data/")
+    s10.add_kpi_card(_in(4.7), _in(5.05), _in(3.9), _in(1.75), "28 Measures", "Verified DAX Formulas (dax_measures.dax)")
+    s10.add_kpi_card(_in(8.9), _in(5.05), _in(3.93), _in(1.75), "PBIX Pending", "Manual Desktop GUI Save Required")
     slides.append(s10)
 
-    # Slide 11: Advanced Risk Analytics
-    s11 = _SlideBuilder(11, "Advanced Risk: Historical VaR/CVaR, Rolling Sharpe & HHI", "Evaluating tail downside losses, dynamic Sharpe stability, and equity sector concentration")
-    s11.add_image(_in(0.5), _in(1.25), _in(6.6), _in(3.75), ROLLING_SHARPE_CHART_PATH, media_counter)
+    # Slide 11 — Key Findings & Business Insights
+    s11 = _SlideBuilder(11, "Key Findings & Strategic Business Insights", "Actionable conclusions validated across market macro, investor behavior, and risk models")
     s11.add_bullet_card(
-        _in(7.30), _in(1.25), _in(5.53), _in(3.75),
-        "Tail Risk & Rolling Sharpe Summary",
+        _in(0.5), _in(1.25), _in(6.0), _in(5.55),
+        "Market & Portfolio Findings",
         [
-            f"Highest CVaR (95%): ABSL Small Cap Fund (101207) at {top_var.iloc[0]['CVaR 95% (Positive Loss)']*100:.2f}%/day.",
-            f"Lowest CVaR (95%): ICICI Pru Liquid Fund (120507) at {top_var.iloc[-1]['CVaR 95% (Positive Loss)']*100:.2f}%/day.",
-            "Liquid 120507 mean 90d Rolling Sharpe: 13.56 (near-zero std, Rf=0).",
+            "Retail SIP Structural Boom: Inflows surged +169.2% to ₹31,002 Cr as folios doubled to 26.12 Cr.",
+            "Quality Alpha Over Extreme Beta: Mirae Asset Large Cap (85.90) & ICICI Pru Midcap (81.79) led Scorecard without Small-Cap tail losses.",
+            "Sector Overlap Screening: HHI highlights >2x spread between UTI Mid Cap (0.1241, 10 sectors) and Axis Bluechip (0.2968, 7 sectors).",
+            "Bonus B4 Markowitz Portfolio: Pairing 73.1% Liquid with top Equities lifts Sharpe to 2.693 at just 2.20% volatility.",
         ],
-        size_pt=11.5,
     )
-    hhi_rows = [
-        [r["Scheme Name"], int(r["Number of Sectors"]), f"{r['HHI']:.4f}", r["Concentration Classification"]]
-        for _, r in hhi.head(3).iterrows()
-    ] + [
-        [r["Scheme Name"], int(r["Number of Sectors"]), f"{r['HHI']:.4f}", r["Concentration Classification"]]
-        for _, r in hhi.tail(2).iterrows()
-    ]
-    s11.add_table(
-        _in(0.5), _in(5.15), _in(12.33), _in(1.75),
-        ["Sector HHI Extremes (34 Equity Funds)", "Sectors", "Normalized HHI", "Concentration Label"],
-        hhi_rows,
-        col_ratios=[5.0, 0.9, 1.4, 2.3],
-        font_pt=9.5,
-        right_cols={1, 2},
+    s11.add_bullet_card(
+        _in(6.75), _in(1.25), _in(6.08), _in(5.55),
+        "Investor & Operational Recommendations",
+        [
+            "Nudge High-Gap SIP Accounts: Flagging >35d average gaps targets At-Risk investors before redemptions occur.",
+            "Cohort Ticket Expansion: Cohort 2025 avg SIP rose +22.8% (₹13,505 vs ₹10,997), supporting step-up SIP campaigns.",
+            "Safe Risk Segmentation: Strictly separate Low / Moderate / High / Very High tiers inside advisory tools.",
+            "Production Automation: Schedule weekday 8 PM live MFAPI ingestion & finalize Power BI Service publish.",
+        ],
+        accent=TEAL,
     )
     slides.append(s11)
 
-    # Slide 12: Fund Recommender
-    s12 = _SlideBuilder(12, "Risk-Based Mutual Fund Recommender", "Rule-based matching (src/analytics/recommender.py) strictly within exact risk_grade tiers")
-    rec_rows = []
-    for prof in ("Low", "Moderate", "High"):
-        df_r = m["recs"][prof]
-        for _, r in df_r.iterrows():
-            rec_rows.append(
-                [
-                    prof,
-                    int(r["Rank"]),
-                    int(r["AMFI code"]),
-                    r["Scheme name"],
-                    r["Risk grade"],
-                    f"{r['Sharpe ratio']:.4f}",
-                    f"{r['3-year CAGR']*100:.2f}%",
-                    f"{abs(r['Historical CVaR (95%)'])*100:.2f}%",
-                ]
-            )
-    s12.add_table(
-        _in(0.5), _in(1.25), _in(12.33), _in(4.35),
-        ["Appetite", "Rk", "AMFI", "Recommended Mutual Fund Scheme", "Risk Grade", "Sharpe", "3Y CAGR", "CVaR Loss"],
-        rec_rows,
-        col_ratios=[1.1, 0.5, 0.9, 4.3, 1.2, 1.0, 1.0, 1.1],
-        font_pt=10.0,
-        right_cols={1, 2, 5, 6, 7},
+    # Slide 12 — Thank You
+    s12 = _SlideBuilder(12, "", is_cover=True)
+    s12.add_textbox(
+        _in(0.8), _in(1.90), _in(11.7), _in(1.50),
+        [
+            _para("Thank You", size_pt=42, color=WHITE, bold=True, align="c", space_after_pt=10),
+            _para("Bluestock Mutual Fund Analytics — Capstone Submission (v1.0)", size_pt=20, color="5EEAD4", bold=True, align="c", space_after_pt=0),
+        ],
     )
     s12.add_textbox(
-        _in(0.5), _in(5.80), _in(12.33), _in(0.95),
+        _in(1.2), _in(3.85), _in(10.9), _in(1.40),
         [
-            _para("Governance & Risk Boundaries:", size_pt=11.5, color=NAVY, bold=True, space_after_pt=2),
+            _para("Aditya Patil   |   GitHub: https://github.com/Adiitya09", size_pt=15, color=WHITE, bold=True, align="c", space_after_pt=8),
             _para(
-                "Recommender maps Low/Moderate/High 1:1 to exact dataset risk_grade labels (isolating Moderately High [4 funds] and Very High [6 funds]). Educational rule-based ranking only.",
-                size_pt=10.5, color=SLATE_DARK, space_after_pt=0,
+                "Technology Stack: Python 3.12 · Pandas · NumPy · SciPy · SQLAlchemy · SQLite · Plotly · Seaborn · Matplotlib · Pytest · Power BI Toolkit · Streamlit",
+                size_pt=12, color="CBD5E1", align="c", space_after_pt=0,
             ),
         ],
-        fill=BG_LIGHT,
-        border=TEAL,
     )
     slides.append(s12)
 
-    # Slide 13: Key Business Insights
-    s13 = _SlideBuilder(13, "Key Business Insights & Strategic Value", "Actionable findings across asset growth, investor behavior, and risk-adjusted fund selection")
-    s13.add_bullet_card(
-        _in(0.5), _in(1.25), _in(6.0), _in(5.5),
-        "Industry & AMC Takeaways",
-        [
-            "AMC Scale Concentration: SBI MF holds 19.92% of tracked AUM (₹12.50L Cr), nearly 2x larger than mid-tier AMCs.",
-            "Retail SIP Structural Boom: Monthly SIP flows grew +169.2% (2022–2025) to ₹31,002 Cr as folios reached 26.12 Cr.",
-            "Core Equity Sector Pillars: Banking (19.31%), IT, and Pharma drive 43.48% of AUM-weighted equity fund holdings.",
-        ],
-    )
-    s13.add_bullet_card(
-        _in(6.75), _in(1.25), _in(6.08), _in(5.5),
-        "Portfolio & Investor Retention Takeaways",
-        [
-            "Quality Alpha Over Raw Volatility: Top Scorecard winners delivered ~30%–35% 3Y CAGR with half the tail risk of Small Caps.",
-            "Higher Ticket Velocity in Cohort 2025: Average SIP increased +22.8% (₹13,505 vs ₹10,997) among newer 2025 investors.",
-            "Preventing Redemptions: High At-Risk SIP gaps highlight need for automated standing-order nudges.",
-        ],
-    )
-    slides.append(s13)
-
-    # Slide 14: Challenges & Limitations
-    s14 = _SlideBuilder(14, "Challenges, Limitations & Audit Controls", "Methodological safeguards implemented to prevent fabricated results or misleading ratios")
-    s14.add_bullet_card(
-        _in(0.5), _in(1.25), _in(12.33), _in(5.5),
-        "Verified Project Constraints & Remediation Actions",
-        [
-            "4.40-Year NAV Window (2022–2026): Preserved 5Y CAGR explicitly as N/A rather than extrapolating partial history.",
-            "Calendar vs. Trading-Day CAGR & CAPM Alpha: Added Trading 252d CAGR and Rf-adjusted CAPM Jensen Alpha alongside baseline Day 3 outputs.",
-            "Synthetic Daily NAV Independence & Sparse Tx Dates: Documented near-zero correlation (-0.047 to +0.043) and 64.89d mean SIP gaps transparently.",
-            "Live MFAPI AMFI Mismatch Audit: Quarantined 6 discrepant live schemes out of fact_nav_history and isolated nav=0.0 row in data/rejected/.",
-            "Git DB Exclusion & Tooling Blockers: Removed bluestock_mf.db from Git tracking (.gitignore updated); documented Power BI PBIX CLI unavailability.",
-        ],
-    )
-    slides.append(s14)
-
-    # Slide 15: Conclusion & Future Scope
-    s15 = _SlideBuilder(15, "Conclusion & Future Roadmap", "Audited, test-verified capstone ready for evaluation, automation, and production deployment")
-    s15.add_bullet_card(
-        _in(0.5), _in(1.25), _in(6.0), _in(5.5),
-        "Capstone Completion Summary",
-        [
-            "D1–D4, D6 & D7 Verified: ETL CLI, SQLite Star Schema, 19 EDA Charts, Performance & Risk Metrics, PDF Report & PPTX Deck.",
-            "Automated Testing: Expanded pytest coverage across cleaning, DB constraints, queries, EDA, performance, risk & reporting.",
-            "Clean Git Readiness: Zero database binaries tracked, zero hardcoded drive paths, reproducible from project root.",
-        ],
-    )
-    s15.add_bullet_card(
-        _in(6.75), _in(1.25), _in(6.08), _in(5.5),
-        "Bonus & Production Roadmap (B1–B5)",
-        [
-            "B1 Scheduled Live NAV ETL: scripts/live_nav_fetch.py with SQLite deduplication & 8 PM cron/Task Scheduler templates.",
-            "B2 Streamlit Web App: Interactive portal code for local browser deployment.",
-            "B3 Monte Carlo & B4 Markowitz Frontier: 5-year stochastic projections & optimal Min-Var / Max-Sharpe allocations.",
-            "B5 HTML Email Digest: Automated weekly executive performance report generator.",
-        ],
-    )
-    slides.append(s15)
-
+    assert len(slides) == 12, f"Expected 12 slides, got {len(slides)}"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     static_parts = _static_ooxml_parts(len(slides))
 
@@ -929,12 +823,13 @@ def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Pa
                     zf.write(img.src_path, f"ppt/media/{img.media_name}")
                     copied_media.add(img.media_name)
 
+    logger.info("Generated 12-slide Presentation PPTX: %s (%d bytes)", output_path, output_path.stat().st_size)
     return output_path
 
 
 def main() -> int:
-    pptx_path = generate_presentation_pptx()
-    print(f"Generated Presentation PPTX: {pptx_path} ({pptx_path.stat().st_size:,} bytes)")
+    """CLI entry point to build `reports/Bluestock_MF_Presentation.pptx`."""
+    generate_presentation_pptx()
     return 0
 
 

@@ -27,6 +27,7 @@ from src.config.settings import (  # noqa: E402
     ROLLING_SHARPE_CHART_PATH,
     VAR_CVAR_REPORT_PATH,
 )
+from src.utils.logger import get_logger  # noqa: E402
 
 WEEKLY_EMAIL_HTML_PATH: Path = REPORTS_DIR / "weekly_performance_report.html"
 
@@ -188,8 +189,10 @@ def get_smtp_documentation() -> dict[str, Any]:
 
 
 def main() -> int:
+    """CLI entry point to generate the automated weekly HTML performance digest."""
+    logger = get_logger("src.reporting.weekly_email_report")
     path = generate_weekly_html_report()
-    print(f"Generated Weekly HTML Report: {path} ({path.stat().st_size:,} bytes)")
+    logger.info("Generated Weekly HTML Report: %s (%d bytes)", path, path.stat().st_size)
     return 0
 
 

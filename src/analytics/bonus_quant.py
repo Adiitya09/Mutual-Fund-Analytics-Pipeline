@@ -23,6 +23,7 @@ from src.config.settings import (
     REPORTS_DIR,
     TRADING_DAYS_PER_YEAR,
 )
+from src.utils.logger import get_logger
 
 MONTE_CARLO_PNG_PATH: Path = REPORTS_DIR / "monte_carlo_5yr.png"
 MONTE_CARLO_CSV_PATH: Path = REPORTS_DIR / "monte_carlo_summary.csv"
@@ -172,6 +173,7 @@ def compute_markowitz_efficient_frontier(
     cov_ann = pivot.cov(ddof=1).to_numpy(dtype=float) * trading_days
 
     def port_stats(w: np.ndarray) -> tuple[float, float, float]:
+        """Compute expected annualized return, volatility, and Sharpe ratio for weights ``w``."""
         ret = float(w @ mu_ann)
         vol = float(np.sqrt(max(float(w @ cov_ann @ w), 1e-16)))
         sharpe = (ret - annual_rf) / vol if vol > 0 else np.nan
@@ -343,6 +345,7 @@ def run_all_quant_bonus(
 
 
 if __name__ == "__main__":
+    _log = get_logger("src.analytics.bonus_quant")
     out = run_all_quant_bonus()
-    print("Monte Carlo 5Y summary schemes:", len(out["monte_carlo"]["summary_df"]))
-    print(out["markowitz"]["portfolios_df"].to_string(index=False))
+    _log.info("Monte Carlo 5Y summary schemes: %d", len(out["monte_carlo"]["summary_df"]))
+    _log.info("Markowitz portfolios computed:\n%s", out["markowitz"]["portfolios_df"].to_string(index=False))

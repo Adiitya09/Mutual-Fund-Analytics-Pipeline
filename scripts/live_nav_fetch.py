@@ -2,7 +2,7 @@
 
 Recommended Scheduling (Documented — Verify Locally Before Enabling):
 - Windows Task Scheduler (Weekdays at 8:00 PM local time):
-    schtasks /Create /TN "BluestockLiveNAVEtl" /TR "python D:\\path\\to\\scripts\\live_nav_fetch.py" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 20:00
+    schtasks /Create /TN "BluestockLiveNAVEtl" /TR "python <repo_root>/scripts/live_nav_fetch.py" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 20:00
 - Linux Cron (Weekdays at 8:00 PM local time):
     0 20 * * 1-5 cd /path/to/Bluestock-Mutual-Fund-Analytics && python3 scripts/live_nav_fetch.py >> etl_pipeline.log 2>&1
 """

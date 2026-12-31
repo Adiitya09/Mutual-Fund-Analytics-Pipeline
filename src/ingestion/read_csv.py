@@ -494,6 +494,7 @@ def explore_fund_master(
     lines.append("")
 
     def add_unique_section(title: str, col: str | None) -> None:
+        """Append unique value frequency breakdown for a fund master metadata column."""
         lines.append("-" * 80)
         lines.append(title)
         lines.append("-" * 80)

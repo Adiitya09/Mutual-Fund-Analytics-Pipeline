@@ -29,6 +29,7 @@ from src.config.settings import (  # noqa: E402
     VAR_CVAR_REPORT_PATH,
 )
 from src.database.connection import get_engine  # noqa: E402
+from src.utils.logger import get_logger  # noqa: E402
 
 
 def build_powerbi_prepared_datasets(
@@ -125,8 +126,14 @@ def build_powerbi_prepared_datasets(
 
 
 def main() -> int:
+    """CLI entry point to export star-schema and aggregate CSVs for Power BI Desktop."""
+    logger = get_logger("dashboard.prepare_powerbi_data")
     counts = build_powerbi_prepared_datasets()
-    print(f"Prepared {len(counts)} Power BI CSV datasets in dashboard/prepared_data/ ({sum(counts.values()):,} rows total)")
+    logger.info(
+        "Prepared %d Power BI CSV datasets in dashboard/prepared_data/ (%d rows total)",
+        len(counts),
+        sum(counts.values()),
+    )
     return 0
 
 

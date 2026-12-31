@@ -59,8 +59,18 @@ def test_git_ignores_sqlite_database_and_no_hardcoded_db_commit() -> None:
 
 def test_scripts_entry_points_exist_and_run_cli_safely() -> None:
     """Verify `scripts/` CLI wrappers exist and dry-run / recommender CLIs succeed."""
-    for name in ("etl_pipeline.py", "compute_metrics.py", "recommender.py", "live_nav_fetch.py"):
+    for name in ("etl_pipeline.py", "compute_metrics.py", "recommender.py", "live_nav_fetch.py", "run_pipeline.py"):
         assert (PROJECT_ROOT / "scripts" / name).exists()
+
+    master_help = subprocess.run(
+        [sys.executable, "scripts/run_pipeline.py", "--help"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert master_help.returncode == 0
+    assert "--with-reports" in master_help.stdout
 
     dry = subprocess.run(
         [sys.executable, "scripts/live_nav_fetch.py", "--dry-run"],
@@ -115,17 +125,18 @@ def test_powerbi_prepared_model_assets_and_honest_blocker_state() -> None:
 
 
 def test_final_report_pdf_and_presentation_pptx_valid() -> None:
-    """Verify `Final_Report.pdf` and 15-slide `Presentation.pptx` exist and validate structurally."""
+    """Verify `Final_Report.pdf` and 12-slide `Bluestock_MF_Presentation.pptx` validate structurally."""
     assert FINAL_REPORT_PDF_PATH.exists() and FINAL_REPORT_PDF_PATH.stat().st_size > 100_000
     assert FINAL_REPORT_PDF_PATH.read_bytes()[:4] == b"%PDF"
 
+    assert PRESENTATION_PPTX_PATH.name == "Bluestock_MF_Presentation.pptx"
     assert PRESENTATION_PPTX_PATH.exists() and PRESENTATION_PPTX_PATH.stat().st_size > 100_000
     with zipfile.ZipFile(PRESENTATION_PPTX_PATH, "r") as zf:
         names = set(zf.namelist())
         assert "ppt/presentation.xml" in names
         assert "[Content_Types].xml" in names
         slide_xmls = [n for n in names if n.startswith("ppt/slides/slide") and n.endswith(".xml")]
-        assert len(slide_xmls) == 15
+        assert len(slide_xmls) == 12
 
 
 def test_bonus_b1_live_nav_deduplicated_append() -> None:

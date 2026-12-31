@@ -8,8 +8,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
-
 from src.cleaning.other_cleaners import CleaningResult
 from src.config.settings import REPORTS_DIR
 from src.utils.logger import get_logger

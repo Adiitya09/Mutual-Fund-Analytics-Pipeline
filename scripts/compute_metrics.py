@@ -22,11 +22,13 @@ def main() -> int:
     logger.info("Running Advanced Analytics workflow...")
     adv_res = run_advanced_analytics(logger=logger)
 
-    print(
-        f"Computed Performance Scorecard ({len(perf_res['scorecard_df'])} schemes), "
-        f"VaR/CVaR ({len(adv_res['var_cvar_df'])} schemes), "
-        f"SIP Continuity ({len(adv_res['sip_report_df'])} eligible investors), "
-        f"and Equity Sector HHI ({len(adv_res['hhi_df'])} equity funds)."
+    logger.info(
+        "Computed Performance Scorecard (%d schemes), VaR/CVaR (%d schemes), "
+        "SIP Continuity (%d eligible investors), and Equity Sector HHI (%d equity funds).",
+        len(perf_res["scorecard_df"]),
+        len(adv_res["var_cvar_df"]),
+        len(adv_res["sip_report_df"]),
+        len(adv_res["hhi_df"]),
     )
     return 0
 
