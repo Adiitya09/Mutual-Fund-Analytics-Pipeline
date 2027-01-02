@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from src.cleaning.other_cleaners import CleaningResult
-from src.config.settings import REPORTS_DIR
+from src.config.settings import REPORTS_OUTPUT_DIR
 from src.utils.logger import get_logger
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -109,9 +109,9 @@ def generate_data_quality_report(
     cleaning_results: dict[str, CleaningResult],
     validation_summary: dict[str, Any],
     live_rejected_count: int = 0,
-    report_path: Path = REPORTS_DIR / "data_quality_report.md",
+    report_path: Path = REPORTS_OUTPUT_DIR / "data_quality_report.md",
 ) -> Path:
-    """Write `reports/data_quality_report.md` summarizing cleaning and validation checks."""
+    """Write `reports/outputs/data_quality_report.md` summarizing cleaning and validation checks."""
     report_path.parent.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 

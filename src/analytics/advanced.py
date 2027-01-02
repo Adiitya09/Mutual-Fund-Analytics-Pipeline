@@ -476,7 +476,7 @@ def write_advanced_analytics_summary(
     results: dict[str, Any],
     summary_path: Path = ADVANCED_ANALYTICS_SUMMARY_PATH,
 ) -> Path:
-    """Write `reports/advanced_analytics_summary.md` with verified findings and file links."""
+    """Write `reports/outputs/advanced_analytics_summary.md` with verified findings and file links."""
     var_df = results["var_cvar_df"]
     worst_var = var_df.iloc[0]
     best_var = var_df.dropna(subset=["CVaR 95% (Positive Loss)"]).iloc[-1]
@@ -516,12 +516,12 @@ def write_advanced_analytics_summary(
             "",
             "## 2. Generated Artifacts",
             "",
-            "- `reports/var_cvar_report.csv`",
-            "- `reports/rolling_sharpe_chart.png`",
-            "- `reports/sip_continuity_report.csv`",
-            "- `reports/advanced_analytics_summary.md`",
+            "- `reports/outputs/var_cvar_report.csv`",
+            "- `reports/outputs/rolling_sharpe_chart.png`",
+            "- `reports/outputs/sip_continuity_report.csv`",
+            "- `reports/outputs/advanced_analytics_summary.md`",
             "- `src/analytics/recommender.py`",
-            "- `notebooks/Advanced_Analytics.ipynb`",
+            "- `notebooks/05_advanced_analytics.ipynb`",
             "",
         ]
     )

@@ -23,13 +23,13 @@ from src.config.settings import (  # noqa: E402
     FUND_SCORECARD_PATH,
     PROCESSED_DATA_DIR,
     PROCESSED_DATASET_FILES,
-    REPORTS_DIR,
+    REPORTS_OUTPUT_DIR,
     ROLLING_SHARPE_CHART_PATH,
     VAR_CVAR_REPORT_PATH,
 )
 from src.utils.logger import get_logger  # noqa: E402
 
-WEEKLY_EMAIL_HTML_PATH: Path = REPORTS_DIR / "weekly_performance_report.html"
+WEEKLY_EMAIL_HTML_PATH: Path = REPORTS_OUTPUT_DIR / "weekly_performance_report.html"
 
 
 def _embed_png_data_uri(png_path: Path) -> str:
@@ -44,7 +44,7 @@ def _embed_png_data_uri(png_path: Path) -> str:
 def generate_weekly_html_report(
     output_path: Path = WEEKLY_EMAIL_HTML_PATH,
 ) -> Path:
-    """Generate `reports/weekly_performance_report.html` summarizing AUM, SIP, Scorecard & VaR."""
+    """Generate `reports/outputs/weekly_performance_report.html` summarizing AUM, SIP, Scorecard & VaR."""
     aum = pd.read_csv(PROCESSED_DATA_DIR / PROCESSED_DATASET_FILES["aum_by_fund_house"])
     sip = pd.read_csv(PROCESSED_DATA_DIR / PROCESSED_DATASET_FILES["monthly_sip_inflows"]).sort_values("month")
     scorecard = pd.read_csv(FUND_SCORECARD_PATH)

@@ -1,7 +1,7 @@
 # ETL Execution Report
 
-**Execution Timestamp:** 2026-12-31 14:50:17  
-**Duration:** 7.14 seconds  
+**Execution Timestamp:** 2026-12-31 20:50:47  
+**Duration:** 4.01 seconds  
 **Pipeline Status:** **SUCCESS**
 
 ## 1. Pipeline Step Summary
@@ -13,11 +13,11 @@
 | 3 | Clean and transform 10 core datasets | DONE |
 | 4 | Save cleaned CSV files to `data/processed/` | DONE |
 | 5 | Quarantine invalid records to `data/rejected/` | DONE |
-| 6 | Execute star schema DDL (`sql/schema.sql` & `sql/views/`) | DONE |
-| 7 | Load cleaned data into `bluestock_mf.db` | DONE |
+| 6 | Execute star schema DDL (`sql/schema.sql`) | DONE |
+| 7 | Load cleaned data into `data/db/bluestock_mf.db` | DONE |
 | 8 | Data quality validation (18/18 checks) | PASS |
 | 9 | Database integrity & 10 SQL query validation | PASS |
-| 10 | Generate Markdown audit reports (`reports/*.md`) | DONE |
+| 10 | Generate Markdown audit reports (`reports/outputs/*.md`) | DONE |
 | 11 | Display final pipeline execution summary | DONE |
 
 ## 2. Throughput Metrics

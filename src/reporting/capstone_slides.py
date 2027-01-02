@@ -1,4 +1,4 @@
-"""Generate exact 12-slide widescreen `reports/Bluestock_MF_Presentation.pptx`."""
+"""Generate exact 12-slide widescreen `reports/Presentation.pptx`."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from src.config.settings import (  # noqa: E402
 from src.reporting.capstone_report import COMPLETION_DATE, collect_capstone_metrics  # noqa: E402
 from src.utils.logger import get_logger  # noqa: E402
 
-PRESENTATION_PPTX_PATH: Path = REPORTS_DIR / "Bluestock_MF_Presentation.pptx"
+PRESENTATION_PPTX_PATH: Path = REPORTS_DIR / "Presentation.pptx"
 
 EMU_PER_INCH = 914400
 SLIDE_W = 12192000  # 13.333 in (16:9)
@@ -487,7 +487,7 @@ def _static_ooxml_parts(num_slides: int) -> dict[str, str]:
 
 
 def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Path:
-    """Build exact 12-slide `reports/Bluestock_MF_Presentation.pptx` backed by verified metrics."""
+    """Build exact 12-slide `reports/Presentation.pptx` backed by verified metrics."""
     logger = get_logger("src.reporting.capstone_slides")
     m = collect_capstone_metrics()
     media_counter = [0]
@@ -545,7 +545,7 @@ def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Pa
         _in(6.75), _in(1.25), _in(6.08), _in(5.55),
         "Capstone Objectives & Outcomes",
         [
-            "Automated 11-step ETL + master pipeline (scripts/run_pipeline.py) with quarantine isolation.",
+            "Automated 11-step ETL + master pipeline (scripts/etl_pipeline.py) with quarantine isolation.",
             "14-table SQLite star schema with 0 FK violations & 10 verified analytical queries.",
             "19 EDA visualizations + comprehensive Performance & Tail-Risk metrics (40 schemes).",
             "Power BI prep toolkit (19 CSVs + DAX/M), Final PDF Report, PPTX & Bonus B1–B5.",
@@ -600,11 +600,11 @@ def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Pa
 
     s4.add_bullet_card(
         _in(0.5), _in(3.15), _in(12.33), _in(2.25),
-        "Orchestration & Quality Highlights (scripts/run_pipeline.py & src/main.py)",
+        "Orchestration & Quality Highlights (scripts/etl_pipeline.py & src/main.py)",
         [
             "Master Pipeline CLI: Coordinates ETL -> Validation -> SQLite Load -> Performance -> Advanced Analytics cleanly.",
             "Strict Quality Enforcement: 18/18 checks pass; quarantined 1 invalid live NAV row (nav = 0.0 on 2013-04-07).",
-            "Git Hygiene Fixed: bluestock_mf.db excluded via .gitignore (*.db) while remaining reproducible locally in 4.20s.",
+            "Git Hygiene Fixed: data/db/bluestock_mf.db excluded via .gitignore (*.db) while remaining reproducible locally in ~4s.",
         ],
     )
     s4.add_kpi_card(_in(0.5), _in(5.60), _in(3.9), _in(1.25), "87,533", "Core Clean Records Written")
@@ -703,7 +703,7 @@ def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Pa
             _para("MISSING SCREENSHOTS FLAGGED HONESTLY — NO FABRICATED IMAGES", size_pt=12, color="92400E", bold=True, space_after_pt=2),
             _para(
                 "Store Power BI Desktop (2.161.851.0) lacks CLI/COM headless PBIX compilation. All 19 prepared CSV tables (101,071 rows), M queries, "
-                "and 28 DAX measures are ready in dashboard/ for opening & saving bluestock_mf_dashboard.pbix manually.",
+                "and 28 DAX measures are ready in dashboard/ for opening & saving dashboard/bluestock_mf.pbix manually.",
                 size_pt=10.5, color=SLATE_DARK, space_after_pt=0,
             ),
         ],
@@ -828,7 +828,7 @@ def generate_presentation_pptx(output_path: Path = PRESENTATION_PPTX_PATH) -> Pa
 
 
 def main() -> int:
-    """CLI entry point to build `reports/Bluestock_MF_Presentation.pptx`."""
+    """CLI entry point to build `reports/Presentation.pptx`."""
     generate_presentation_pptx()
     return 0
 

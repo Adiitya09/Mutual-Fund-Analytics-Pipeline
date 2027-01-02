@@ -37,9 +37,8 @@ from src.config.settings import (
     QUERIES_PATH,
     RAW_DATA_DIR,
     REJECTED_DATA_DIR,
-    REPORTS_DIR,
+    REPORTS_OUTPUT_DIR,
     SCHEMA_PATH,
-    SQL_VIEWS_DIR,
     ensure_directories,
 )
 from src.database import get_engine, load_star_schema
@@ -88,7 +87,7 @@ def run_pipeline() -> dict[str, Any]:
         "01_fund_master.csv",
         raw_datasets["fund_master"],
         {"07_scheme_performance.csv": raw_datasets["scheme_performance"]},
-        report_path=REPORTS_DIR / "fund_master_exploration.txt",
+        report_path=REPORTS_OUTPUT_DIR / "fund_master_exploration.txt",
     )
     live_clean_datasets = load_live_clean_datasets(processed_dir=PROCESSED_DATA_DIR)
     validate_amfi_codes(
@@ -98,7 +97,7 @@ def run_pipeline() -> dict[str, Any]:
         nav_history_df=raw_datasets["nav_history"],
         live_datasets=live_clean_datasets,
         validation_csv_path=PROCESSED_DATA_DIR / "amfi_code_validation.csv",
-        summary_report_path=REPORTS_DIR / "data_quality_summary.txt",
+        summary_report_path=REPORTS_OUTPUT_DIR / "data_quality_summary.txt",
     )
 
     # STEP 3: Clean and transform datasets
@@ -145,7 +144,7 @@ def run_pipeline() -> dict[str, Any]:
         logger=logger,
     )
 
-    # STEP 6 & STEP 7: Execute schema.sql and load cleaned datasets into bluestock_mf.db
+    # STEP 6 & STEP 7: Execute schema.sql and load cleaned datasets into data/db/bluestock_mf.db
     logger.info("STEP 6 & 7: Executing schema and loading star schema into %s", DB_PATH.name)
     cleaned_dfs = {key: res.clean_df for key, res in cleaning_results.items()}
     engine = get_engine(DB_PATH)
@@ -153,7 +152,6 @@ def run_pipeline() -> dict[str, Any]:
         cleaned_data=cleaned_dfs,
         engine=engine,
         schema_path=SCHEMA_PATH,
-        views_dir=SQL_VIEWS_DIR,
         logger=logger,
     )
 
@@ -177,18 +175,18 @@ def run_pipeline() -> dict[str, Any]:
         cleaning_results=cleaning_results,
         validation_summary=quality_summary,
         live_rejected_count=len(live_rejected_df),
-        report_path=REPORTS_DIR / "data_quality_report.md",
+        report_path=REPORTS_OUTPUT_DIR / "data_quality_report.md",
     )
     db_report = generate_database_validation_report(
         db_summary=db_summary,
-        report_path=REPORTS_DIR / "database_validation_report.md",
+        report_path=REPORTS_OUTPUT_DIR / "database_validation_report.md",
     )
     etl_report = generate_etl_execution_report(
         cleaning_results=cleaning_results,
         db_summary=db_summary,
         quality_summary=quality_summary,
         elapsed_seconds=elapsed,
-        report_path=REPORTS_DIR / "etl_execution_report.md",
+        report_path=REPORTS_OUTPUT_DIR / "etl_execution_report.md",
     )
 
     # STEP 10.5 / Day 3: Run Quantitative Performance Analytics

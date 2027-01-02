@@ -46,6 +46,7 @@ secrets*.yml
 *.db
 *.sqlite
 *.sqlite3
+data/db/*.db*
 bluestock_mf.db*
 
 # OS / IDE artifacts

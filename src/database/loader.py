@@ -9,7 +9,7 @@ import pandas as pd
 from sqlalchemy.engine import Engine
 
 from src.config.database_config import CHUNK_SIZE
-from src.config.settings import SCHEMA_PATH, SQL_VIEWS_DIR
+from src.config.settings import SCHEMA_PATH
 from src.database.connection import execute_sql_script, get_engine
 from src.utils.logger import get_logger
 
@@ -97,7 +97,7 @@ def load_star_schema(
     cleaned_data: dict[str, pd.DataFrame],
     engine: Engine | None = None,
     schema_path: Path = SCHEMA_PATH,
-    views_dir: Path = SQL_VIEWS_DIR,
+    views_dir: Path | None = None,
     logger: logging.Logger | None = None,
 ) -> dict[str, int]:
     """Create schema, load all dimension and fact tables, and create analytical views."""
@@ -224,8 +224,8 @@ def load_star_schema(
             row_counts[table_name] = int(len(df))
             log.info("Inserted %-28s : %d rows", table_name, len(df))
 
-    # Step 3: Create analytical views
-    if views_dir.exists():
+    # Step 3: Optionally execute supplemental SQL view files if provided
+    if views_dir is not None and views_dir.exists():
         for view_sql in sorted(views_dir.glob("*.sql")):
             execute_sql_script(db_engine, view_sql, logger=log)
 

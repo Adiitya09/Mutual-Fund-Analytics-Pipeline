@@ -13,7 +13,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 from src.cleaning.other_cleaners import CleaningResult
-from src.config.settings import QUERIES_PATH, REPORTS_DIR
+from src.config.settings import QUERIES_PATH, REPORTS_OUTPUT_DIR
 from src.database.connection import test_connection
 from src.utils.logger import get_logger
 
@@ -163,9 +163,9 @@ def run_database_checks(
 
 def generate_database_validation_report(
     db_summary: dict[str, Any],
-    report_path: Path = REPORTS_DIR / "database_validation_report.md",
+    report_path: Path = REPORTS_OUTPUT_DIR / "database_validation_report.md",
 ) -> Path:
-    """Write `reports/database_validation_report.md`."""
+    """Write `reports/outputs/database_validation_report.md`."""
     report_path.parent.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -215,9 +215,9 @@ def generate_etl_execution_report(
     db_summary: dict[str, Any],
     quality_summary: dict[str, Any],
     elapsed_seconds: float,
-    report_path: Path = REPORTS_DIR / "etl_execution_report.md",
+    report_path: Path = REPORTS_OUTPUT_DIR / "etl_execution_report.md",
 ) -> Path:
-    """Write `reports/etl_execution_report.md` summarizing the full 11-step ETL run."""
+    """Write `reports/outputs/etl_execution_report.md` summarizing the full 11-step ETL run."""
     report_path.parent.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     total_raw = sum(r.stats["raw_rows"] for r in cleaning_results.values())
@@ -243,11 +243,11 @@ def generate_etl_execution_report(
         "| 3 | Clean and transform 10 core datasets | DONE |",
         "| 4 | Save cleaned CSV files to `data/processed/` | DONE |",
         "| 5 | Quarantine invalid records to `data/rejected/` | DONE |",
-        "| 6 | Execute star schema DDL (`sql/schema.sql` & `sql/views/`) | DONE |",
-        "| 7 | Load cleaned data into `bluestock_mf.db` | DONE |",
+        "| 6 | Execute star schema DDL (`sql/schema.sql`) | DONE |",
+        "| 7 | Load cleaned data into `data/db/bluestock_mf.db` | DONE |",
         f"| 8 | Data quality validation ({quality_summary['passed_checks']}/{quality_summary['total_checks']} checks) | {'PASS' if quality_summary['failed_checks'] == 0 else 'FAIL'} |",
         f"| 9 | Database integrity & 10 SQL query validation | {'PASS' if db_summary['overall_ok'] else 'FAIL'} |",
-        "| 10 | Generate Markdown audit reports (`reports/*.md`) | DONE |",
+        "| 10 | Generate Markdown audit reports (`reports/outputs/*.md`) | DONE |",
         "| 11 | Display final pipeline execution summary | DONE |",
         "",
         "## 2. Throughput Metrics",

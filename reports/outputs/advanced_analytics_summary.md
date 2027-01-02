@@ -17,9 +17,9 @@
 
 ## 2. Generated Artifacts
 
-- `reports/var_cvar_report.csv`
-- `reports/rolling_sharpe_chart.png`
-- `reports/sip_continuity_report.csv`
-- `reports/advanced_analytics_summary.md`
+- `reports/outputs/var_cvar_report.csv`
+- `reports/outputs/rolling_sharpe_chart.png`
+- `reports/outputs/sip_continuity_report.csv`
+- `reports/outputs/advanced_analytics_summary.md`
 - `src/analytics/recommender.py`
-- `notebooks/Advanced_Analytics.ipynb`
+- `notebooks/05_advanced_analytics.ipynb`

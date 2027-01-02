@@ -2,8 +2,8 @@
 
 ## 1. Blocker Documentation (Why `bluestock_mf.pbix` Cannot Be Generated Headlessly)
 
-- **Verified Machine Environment:** Microsoft Power BI Desktop (`2.161.851.0` Store package, `PBIDesktop.exe`) is installed on Windows, **but no existing `.pbix` file was present in the repository**, and Power BI Desktop does **not** expose a supported CLI or COM automation interface (`CoCreateInstance` UI/COM automation is blocked in the headless execution environment, `pbi-tools` is absent, and `.pbix` embeds proprietary binary Tabular Analysis Services `DataModel` ABF snapshots).
-- **Honest Compliance:** In accordance with capstone audit rules, **no synthetic or non-PBIX artifact is mislabeled as `dashboard/bluestock_mf.pbix`**, and no static Matplotlib charts are falsely placed in `reports/dashboard_screenshots/`.
+- **Verified Machine Environment:** Microsoft Power BI Desktop (`2.161.851.0` Store package, `PBIDesktop.exe`) is installed on Windows, **but no populated `.pbix` dashboard exists yet**, and Power BI Desktop does **not** expose a supported CLI or COM automation interface (`CoCreateInstance` UI/COM automation is blocked in the headless execution environment, `pbi-tools` is absent, and `.pbix` embeds proprietary binary Tabular Analysis Services `DataModel` ABF snapshots).
+- **Honest Compliance:** In accordance with capstone audit rules, **no synthetic or empty placeholder is mislabeled as `dashboard/bluestock_mf.pbix`**, and no static Matplotlib charts are falsely placed in `reports/dashboard_screenshots/`.
 - **Complete Prepared Toolkit:** All star-schema dimension/fact datasets, analytical model tables (`dashboard/prepared_data/`), Power Query M scripts (`dashboard/power_query_m.pq`), DAX Measure Library (`dashboard/dax_measures.dax`), relationship specs, and page blueprints below allow `dashboard/bluestock_mf.pbix` to be assembled directly in Power BI Desktop in under 20 minutes.
 
 ---
@@ -88,4 +88,4 @@ Create these **Many-to-One (`*:1`), Single Cross-Filter Direction** relationship
   - *Table Visual:* Composite Fund Scorecard + Rule-Based Recommender filter view (`Low` / `Moderate` / `High` Top 3 per grade)
 
 ### Page Navigation
-Add **Page Navigator** (`Insert -> Buttons -> Navigator -> Page navigator`) anchored cleanly in the top header ribbon across all 4 pages, then save the built workbook as `dashboard/bluestock_mf.pbix` and export all 4 page screenshots into `reports/dashboard_screenshots/`.
+Add **Page Navigator** (`Insert -> Buttons -> Navigator -> Page navigator`) anchored cleanly in the top header ribbon across all 4 pages, then save the built workbook as `dashboard/bluestock_mf.pbix` and export all 4 page screenshots into `reports/outputs/dashboard_screenshots/`.

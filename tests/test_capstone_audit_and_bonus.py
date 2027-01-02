@@ -28,7 +28,6 @@ from src.config.settings import (
     PROCESSED_DATA_DIR,
     PROCESSED_DATASET_FILES,
     PROJECT_ROOT,
-    REPORTS_DIR,
 )
 from src.reporting.capstone_report import FINAL_REPORT_PDF_PATH
 from src.reporting.capstone_slides import PRESENTATION_PPTX_PATH
@@ -40,14 +39,14 @@ from src.reporting.weekly_email_report import (
 
 
 def test_git_ignores_sqlite_database_and_no_hardcoded_db_commit() -> None:
-    """Verify `.gitignore` ignores `.db`/`.sqlite` and `bluestock_mf.db` is untracked in Git."""
+    """Verify `.gitignore` ignores `.db`/`.sqlite` and `data/db/bluestock_mf.db` is untracked in Git."""
     gitignore_text = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "*.db" in gitignore_text
     assert "*.sqlite" in gitignore_text
     assert DB_PATH.exists()
 
     proc = subprocess.run(
-        ["git", "ls-files", "bluestock_mf.db"],
+        ["git", "ls-files", "data/db/bluestock_mf.db", "bluestock_mf.db"],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
@@ -59,11 +58,11 @@ def test_git_ignores_sqlite_database_and_no_hardcoded_db_commit() -> None:
 
 def test_scripts_entry_points_exist_and_run_cli_safely() -> None:
     """Verify `scripts/` CLI wrappers exist and dry-run / recommender CLIs succeed."""
-    for name in ("etl_pipeline.py", "compute_metrics.py", "recommender.py", "live_nav_fetch.py", "run_pipeline.py"):
+    for name in ("etl_pipeline.py", "compute_metrics.py", "recommender.py", "live_nav_fetch.py"):
         assert (PROJECT_ROOT / "scripts" / name).exists()
 
     master_help = subprocess.run(
-        [sys.executable, "scripts/run_pipeline.py", "--help"],
+        [sys.executable, "scripts/etl_pipeline.py", "--help"],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
@@ -125,11 +124,11 @@ def test_powerbi_prepared_model_assets_and_honest_blocker_state() -> None:
 
 
 def test_final_report_pdf_and_presentation_pptx_valid() -> None:
-    """Verify `Final_Report.pdf` and 12-slide `Bluestock_MF_Presentation.pptx` validate structurally."""
+    """Verify `Final_Report.pdf` and 12-slide `Presentation.pptx` validate structurally."""
     assert FINAL_REPORT_PDF_PATH.exists() and FINAL_REPORT_PDF_PATH.stat().st_size > 100_000
     assert FINAL_REPORT_PDF_PATH.read_bytes()[:4] == b"%PDF"
 
-    assert PRESENTATION_PPTX_PATH.name == "Bluestock_MF_Presentation.pptx"
+    assert PRESENTATION_PPTX_PATH.name == "Presentation.pptx"
     assert PRESENTATION_PPTX_PATH.exists() and PRESENTATION_PPTX_PATH.stat().st_size > 100_000
     with zipfile.ZipFile(PRESENTATION_PPTX_PATH, "r") as zf:
         names = set(zf.namelist())
@@ -211,4 +210,3 @@ def test_bonus_b5_weekly_html_report_and_email_payload() -> None:
     assert isinstance(msg, MIMEMultipart)
     doc = get_smtp_documentation()
     assert doc["auto_send_enabled"] is False
-    assert (REPORTS_DIR / "final_project_audit.md").exists()

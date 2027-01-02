@@ -20,15 +20,15 @@ from src.config.settings import (
     DEFAULT_RISK_FREE_RATE_ANNUAL,
     PROCESSED_DATA_DIR,
     PROCESSED_DATASET_FILES,
-    REPORTS_DIR,
+    REPORTS_OUTPUT_DIR,
     TRADING_DAYS_PER_YEAR,
 )
 from src.utils.logger import get_logger
 
-MONTE_CARLO_PNG_PATH: Path = REPORTS_DIR / "monte_carlo_5yr.png"
-MONTE_CARLO_CSV_PATH: Path = REPORTS_DIR / "monte_carlo_summary.csv"
-MARKOWITZ_PNG_PATH: Path = REPORTS_DIR / "markowitz_efficient_frontier.png"
-MARKOWITZ_CSV_PATH: Path = REPORTS_DIR / "markowitz_portfolios.csv"
+MONTE_CARLO_PNG_PATH: Path = REPORTS_OUTPUT_DIR / "monte_carlo_5yr.png"
+MONTE_CARLO_CSV_PATH: Path = REPORTS_OUTPUT_DIR / "monte_carlo_summary.csv"
+MARKOWITZ_PNG_PATH: Path = REPORTS_OUTPUT_DIR / "markowitz_efficient_frontier.png"
+MARKOWITZ_CSV_PATH: Path = REPORTS_OUTPUT_DIR / "markowitz_portfolios.csv"
 
 
 def run_monte_carlo_simulation(

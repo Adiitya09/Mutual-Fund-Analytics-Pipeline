@@ -1404,7 +1404,7 @@ def write_eda_reports(
     findings_path: Path = EDA_FINDINGS_PATH,
     summary_path: Path = EDA_SUMMARY_PATH,
 ) -> tuple[Path, Path]:
-    """Write `reports/EDA_findings.md` and `reports/EDA_summary.txt`."""
+    """Write `reports/outputs/EDA_findings.md` and `reports/outputs/EDA_summary.txt`."""
     findings_path.parent.mkdir(parents=True, exist_ok=True)
     md_lines = [
         "# Mutual Fund Exploratory Data Analysis — 10 Key Findings",

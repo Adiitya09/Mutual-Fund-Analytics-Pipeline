@@ -21,10 +21,10 @@ from src.analytics.advanced import (  # noqa: E402
 from src.analytics.returns import compute_daily_returns  # noqa: E402
 from src.config.settings import (  # noqa: E402
     ALPHA_BETA_PATH,
+    CAGR_COMPARISON_PATH,
     FUND_SCORECARD_PATH,
     PROCESSED_DATA_DIR,
     PROCESSED_DATASET_FILES,
-    REPORTS_DIR,
     SIP_CONTINUITY_REPORT_PATH,
     VAR_CVAR_REPORT_PATH,
 )
@@ -70,7 +70,7 @@ def build_powerbi_prepared_datasets(
     alpha_beta = pd.read_csv(ALPHA_BETA_PATH)[
         ["Scheme Code", "R-Squared", "CAPM Jensen Alpha (Annualized)", "Observation Count"]
     ]
-    cagr = pd.read_csv(REPORTS_DIR / "cagr_comparison.csv")[
+    cagr = pd.read_csv(CAGR_COMPARISON_PATH)[
         ["Scheme Code", "1Y CAGR (Trading 252d)", "3Y CAGR (Trading 252d)"]
     ]
     var_cvar = pd.read_csv(VAR_CVAR_REPORT_PATH)[

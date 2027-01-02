@@ -324,7 +324,7 @@ def test_generated_deliverables_and_production_integrity() -> None:
 
     # 5. Summary & executed notebook verification
     assert ADVANCED_ANALYTICS_SUMMARY_PATH.exists() and ADVANCED_ANALYTICS_SUMMARY_PATH.stat().st_size > 0
-    nb_path = NOTEBOOKS_DIR / "Advanced_Analytics.ipynb"
+    nb_path = NOTEBOOKS_DIR / "05_advanced_analytics.ipynb"
     assert nb_path.exists()
     nb_data = json.loads(nb_path.read_text(encoding="utf-8"))
     all_text = "\n".join("".join(c.get("source", [])) for c in nb_data["cells"])

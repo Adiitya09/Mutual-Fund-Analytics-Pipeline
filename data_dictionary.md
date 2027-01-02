@@ -1,6 +1,6 @@
 # Bluestock Mutual Fund Analytics — Data Dictionary
 
-This document describes the canonical raw CSV datasets (`data/raw/`), cleaned datasets (`data/processed/`), quarantined records (`data/rejected/`), and SQLite star schema tables (`bluestock_mf.db`).
+This document describes the canonical raw CSV datasets (`data/raw/`), cleaned datasets (`data/processed/`), quarantined records (`data/rejected/`), and SQLite star schema tables (`data/db/bluestock_mf.db`).
 
 ---
 
@@ -27,7 +27,7 @@ This document describes the canonical raw CSV datasets (`data/raw/`), cleaned da
 
 ---
 
-## 2. SQLite Star Schema (`bluestock_mf.db`)
+## 2. SQLite Star Schema (`data/db/bluestock_mf.db`)
 
 ### Dimension Tables
 

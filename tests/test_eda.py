@@ -225,7 +225,7 @@ def test_eda_deliverables_15_plus_pngs_notebook_and_findings() -> None:
     assert findings_text.count("### Finding ") == 10
     assert EDA_SUMMARY_PATH.exists()
 
-    nb_path = NOTEBOOKS_DIR / "EDA_Analysis.ipynb"
+    nb_path = NOTEBOOKS_DIR / "03_eda_analysis.ipynb"
     assert nb_path.exists()
     nb = nbformat.read(nb_path, as_version=4)
     errors = [

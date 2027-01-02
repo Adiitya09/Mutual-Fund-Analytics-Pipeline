@@ -10,6 +10,7 @@ from src.config.database_config import (
 from src.config.settings import (
     CORE_DATASET_FILES,
     DATA_DIR,
+    DB_DIR,
     DB_PATH,
     DEFAULT_LOG_PATH,
     PROCESSED_DATA_DIR,
@@ -19,9 +20,9 @@ from src.config.settings import (
     RAW_DATA_DIR,
     REJECTED_DATA_DIR,
     REPORTS_DIR,
+    REPORTS_OUTPUT_DIR,
     SCHEMA_PATH,
     SQL_DIR,
-    SQL_VIEWS_DIR,
     ensure_directories,
 )
 
@@ -30,6 +31,7 @@ __all__ = [
     "CORE_DATASET_FILES",
     "DATA_DIR",
     "DATABASE_URL",
+    "DB_DIR",
     "DB_PATH",
     "DEFAULT_LOG_PATH",
     "PROCESSED_DATA_DIR",
@@ -39,9 +41,9 @@ __all__ = [
     "RAW_DATA_DIR",
     "REJECTED_DATA_DIR",
     "REPORTS_DIR",
+    "REPORTS_OUTPUT_DIR",
     "SCHEMA_PATH",
     "SQL_DIR",
-    "SQL_VIEWS_DIR",
     "SQLALCHEMY_ECHO",
     "SQLITE_PRAGMAS",
     "ensure_directories",

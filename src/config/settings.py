@@ -13,35 +13,36 @@ PROCESSED_DATA_DIR: Path = DATA_DIR / "processed"
 REJECTED_DATA_DIR: Path = DATA_DIR / "rejected"
 
 REPORTS_DIR: Path = PROJECT_ROOT / "reports"
+REPORTS_OUTPUT_DIR: Path = REPORTS_DIR / "outputs"
 NOTEBOOKS_DIR: Path = PROJECT_ROOT / "notebooks"
 SQL_DIR: Path = PROJECT_ROOT / "sql"
-SQL_VIEWS_DIR: Path = SQL_DIR / "views"
 TESTS_DIR: Path = PROJECT_ROOT / "tests"
 
 SCHEMA_PATH: Path = SQL_DIR / "schema.sql"
 QUERIES_PATH: Path = SQL_DIR / "queries.sql"
-DB_PATH: Path = PROJECT_ROOT / "bluestock_mf.db"
+DB_DIR: Path = DATA_DIR / "db"
+DB_PATH: Path = DB_DIR / "bluestock_mf.db"
 DATA_DICTIONARY_PATH: Path = PROJECT_ROOT / "data_dictionary.md"
 DEFAULT_LOG_PATH: Path = PROJECT_ROOT / "etl_pipeline.log"
 
 # Day 3 Performance Analytics outputs and constants
-FUND_SCORECARD_PATH: Path = REPORTS_DIR / "fund_scorecard.csv"
-ALPHA_BETA_PATH: Path = REPORTS_DIR / "alpha_beta.csv"
-CAGR_COMPARISON_PATH: Path = REPORTS_DIR / "cagr_comparison.csv"
-BENCHMARK_COMPARISON_PNG_PATH: Path = REPORTS_DIR / "benchmark_comparison.png"
+FUND_SCORECARD_PATH: Path = REPORTS_OUTPUT_DIR / "fund_scorecard.csv"
+ALPHA_BETA_PATH: Path = REPORTS_OUTPUT_DIR / "alpha_beta.csv"
+CAGR_COMPARISON_PATH: Path = REPORTS_OUTPUT_DIR / "cagr_comparison.csv"
+BENCHMARK_COMPARISON_PNG_PATH: Path = REPORTS_OUTPUT_DIR / "benchmark_comparison.png"
 DEFAULT_RISK_FREE_RATE_ANNUAL: float = 0.065  # RBI repo-rate proxy assumption for Day 3 analytics
 TRADING_DAYS_PER_YEAR: int = 252
 
 # Day 3 EDA outputs
-EDA_CHARTS_DIR: Path = REPORTS_DIR / "eda_charts"
-EDA_FINDINGS_PATH: Path = REPORTS_DIR / "EDA_findings.md"
-EDA_SUMMARY_PATH: Path = REPORTS_DIR / "EDA_summary.txt"
+EDA_CHARTS_DIR: Path = REPORTS_OUTPUT_DIR / "eda_charts"
+EDA_FINDINGS_PATH: Path = REPORTS_OUTPUT_DIR / "EDA_findings.md"
+EDA_SUMMARY_PATH: Path = REPORTS_OUTPUT_DIR / "EDA_summary.txt"
 
 # Advanced Analytics outputs and thresholds
-VAR_CVAR_REPORT_PATH: Path = REPORTS_DIR / "var_cvar_report.csv"
-SIP_CONTINUITY_REPORT_PATH: Path = REPORTS_DIR / "sip_continuity_report.csv"
-ROLLING_SHARPE_CHART_PATH: Path = REPORTS_DIR / "rolling_sharpe_chart.png"
-ADVANCED_ANALYTICS_SUMMARY_PATH: Path = REPORTS_DIR / "advanced_analytics_summary.md"
+VAR_CVAR_REPORT_PATH: Path = REPORTS_OUTPUT_DIR / "var_cvar_report.csv"
+SIP_CONTINUITY_REPORT_PATH: Path = REPORTS_OUTPUT_DIR / "sip_continuity_report.csv"
+ROLLING_SHARPE_CHART_PATH: Path = REPORTS_OUTPUT_DIR / "rolling_sharpe_chart.png"
+ADVANCED_ANALYTICS_SUMMARY_PATH: Path = REPORTS_OUTPUT_DIR / "advanced_analytics_summary.md"
 ROLLING_SHARPE_WINDOW: int = 90
 MIN_SIP_CONTINUITY_TX: int = 6
 SIP_AT_RISK_GAP_DAYS: float = 35.0
@@ -81,8 +82,9 @@ def ensure_directories() -> None:
         RAW_DATA_DIR,
         PROCESSED_DATA_DIR,
         REJECTED_DATA_DIR,
+        DB_DIR,
         REPORTS_DIR,
+        REPORTS_OUTPUT_DIR,
         SQL_DIR,
-        SQL_VIEWS_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)

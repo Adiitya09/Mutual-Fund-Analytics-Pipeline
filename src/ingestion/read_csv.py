@@ -2,9 +2,9 @@
 
 This module loads all base raw CSV datasets in `data/raw/`, profiles their
 schemas and anomalies, dynamically identifies the fund master and NAV history
-datasets, produces `reports/fund_master_exploration.txt`, validates AMFI scheme
+datasets, produces `reports/outputs/fund_master_exploration.txt`, validates AMFI scheme
 codes across datasets without modifying raw data, and outputs
-`data/processed/amfi_code_validation.csv` and `reports/data_quality_summary.txt`.
+`data/processed/amfi_code_validation.csv` and `reports/outputs/data_quality_summary.txt`.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from src.config.settings import (
     PROCESSED_DATA_DIR,
     PROJECT_ROOT,
     RAW_DATA_DIR,
-    REPORTS_DIR,
+    REPORTS_OUTPUT_DIR,
 )
 from src.utils.logger import get_logger
 
@@ -408,7 +408,7 @@ def explore_fund_master(
     fund_master_name: str,
     fund_master_df: pd.DataFrame,
     datasets: dict[str, pd.DataFrame],
-    report_path: Path = REPORTS_DIR / "fund_master_exploration.txt",
+    report_path: Path = REPORTS_OUTPUT_DIR / "fund_master_exploration.txt",
 ) -> str:
     """Explore the fund master dataset and save a structured report.
 
@@ -587,7 +587,7 @@ def validate_amfi_codes(
     nav_history_df: pd.DataFrame,
     live_datasets: dict[str, pd.DataFrame],
     validation_csv_path: Path = PROCESSED_DATA_DIR / "amfi_code_validation.csv",
-    summary_report_path: Path = REPORTS_DIR / "data_quality_summary.txt",
+    summary_report_path: Path = REPORTS_OUTPUT_DIR / "data_quality_summary.txt",
 ) -> tuple[pd.DataFrame, str]:
     """Validate AMFI scheme codes between fund master, NAV history, and live NAV files.
 

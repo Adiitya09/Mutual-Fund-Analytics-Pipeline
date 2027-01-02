@@ -5,7 +5,7 @@ Datasets Analyzed      : 10
 Schemes Analyzed       : 40
 NAV Date Coverage      : 2022-01-03 to 2026-05-29
 SIP Date Coverage      : 2022-01 to 2025-12
-Exported PNG Charts    : 19 -> D:\Bluestock\Bluestock-Mutual-Fund-Analytics\reports\eda_charts
+Exported PNG Charts    : 19 -> D:\Bluestock\Bluestock-Mutual-Fund-Analytics\reports\outputs\eda_charts
 
 Exported Files:
   - 01_nav_trends.png (997,528 bytes)

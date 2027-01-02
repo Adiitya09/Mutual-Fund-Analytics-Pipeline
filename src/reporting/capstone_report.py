@@ -24,7 +24,7 @@ from src.analytics.benchmark_analysis import (  # noqa: E402
     align_top_funds_and_benchmarks,
     compute_tracking_error,
 )
-from src.analytics.bonus_quant import MARKOWITZ_PNG_PATH, MONTE_CARLO_PNG_PATH  # noqa: E402
+from src.analytics.bonus_quant import MARKOWITZ_CSV_PATH, MARKOWITZ_PNG_PATH, MONTE_CARLO_CSV_PATH, MONTE_CARLO_PNG_PATH  # noqa: E402
 from src.analytics.eda import (  # noqa: E402
     prepare_aum_analysis,
     prepare_category_inflows,
@@ -45,6 +45,7 @@ from src.config.settings import (  # noqa: E402
     PROCESSED_DATA_DIR,
     PROCESSED_DATASET_FILES,
     REPORTS_DIR,
+    REPORTS_OUTPUT_DIR,
     ROLLING_SHARPE_CHART_PATH,
     VAR_CVAR_REPORT_PATH,
 )
@@ -122,8 +123,8 @@ def collect_capstone_metrics() -> dict[str, Any]:
     ab_df = pd.read_csv(ALPHA_BETA_PATH)
     scorecard_df = pd.read_csv(FUND_SCORECARD_PATH)
     var_df = pd.read_csv(VAR_CVAR_REPORT_PATH)
-    mk_df = pd.read_csv(REPORTS_DIR / "markowitz_portfolios.csv") if (REPORTS_DIR / "markowitz_portfolios.csv").exists() else pd.DataFrame()
-    mc_df = pd.read_csv(REPORTS_DIR / "monte_carlo_summary.csv") if (REPORTS_DIR / "monte_carlo_summary.csv").exists() else pd.DataFrame()
+    mk_df = pd.read_csv(MARKOWITZ_CSV_PATH) if MARKOWITZ_CSV_PATH.exists() else pd.DataFrame()
+    mc_df = pd.read_csv(MONTE_CARLO_CSV_PATH) if MONTE_CARLO_CSV_PATH.exists() else pd.DataFrame()
 
     aum_info = prepare_aum_analysis(aum)
     sip_info = prepare_sip_analysis(sip)
@@ -201,7 +202,7 @@ def _architecture_svg() -> str:
 
         <rect x="170" y="36" width="150" height="145" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
         <text x="245" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f2744">2. ETL &amp; Cleaning</text>
-        <text x="245" y="84" text-anchor="middle" font-size="9.5" fill="#334155">scripts/run_pipeline.py</text>
+        <text x="245" y="84" text-anchor="middle" font-size="9.5" fill="#334155">scripts/etl_pipeline.py</text>
         <text x="245" y="102" text-anchor="middle" font-size="9.5" fill="#334155">NAV &gt; 0, TER 0.1-2.5%</text>
         <text x="245" y="120" text-anchor="middle" font-size="9.5" fill="#334155">ISO dates, deduplication</text>
         <text x="245" y="138" text-anchor="middle" font-size="9.5" fill="#334155">Quarantine: data/rejected/</text>
@@ -232,7 +233,7 @@ def _architecture_svg() -> str:
         <rect x="710" y="36" width="142" height="145" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
         <text x="781" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f2744">5. Outputs &amp; BI</text>
         <text x="781" y="84" text-anchor="middle" font-size="9.5" fill="#334155">Final_Report.pdf</text>
-        <text x="781" y="102" text-anchor="middle" font-size="9.5" fill="#334155">Bluestock_MF_Pres.pptx</text>
+        <text x="781" y="102" text-anchor="middle" font-size="9.5" fill="#334155">Presentation.pptx</text>
         <text x="781" y="120" text-anchor="middle" font-size="9.5" fill="#334155">19 Power BI CSVs + DAX</text>
         <text x="781" y="138" text-anchor="middle" font-size="9.5" fill="#334155">Weekly HTML Digest</text>
         <text x="781" y="156" text-anchor="middle" font-size="9.5" fill="#b45309" font-weight="600">Pytest Automated Suite</text>
@@ -432,7 +433,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
         [
             ["B1 — Scheduled Live NAV ETL", "scripts/live_nav_fetch.py", "Implemented & Dry-Run Tested", "Deduplicating append verified via pytest; Task Scheduler & cron documented (8 PM weekdays)"],
             ["B2 — Streamlit Portal", "dashboard/streamlit_app.py", "Code & Helpers Tested", "4-tab UI and filter callbacks tested via pytest; streamlit runtime not installed in host env"],
-            ["B3 — 5Y Monte Carlo (GBM)", "src/analytics/bonus_quant.py", "Executed & Verified", "1,000 paths x 1,260 steps (seed=42); reports/monte_carlo_5yr.png & CSV generated"],
+            ["B3 — 5Y Monte Carlo (GBM)", "src/analytics/bonus_quant.py", "Executed & Verified", "1,000 paths x 1,260 steps (seed=42); reports/outputs/monte_carlo_5yr.png & CSV generated"],
             ["B4 — Markowitz Frontier", "src/analytics/bonus_quant.py", "Executed & Verified", "Long-only SLSQP across 5 funds; Min-Var & Max-Sharpe (2.69) chart & CSV generated"],
             ["B5 — Weekly HTML Digest", "src/reporting/weekly_email_report.py", "Executed & Verified", "Standalone base64 HTML (1.54 MB) built; SMTP MIME helper documented without sending"],
         ],
@@ -736,7 +737,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 <h2>3. Problem Statement and Objectives</h2>
 <p>Asset managers and retail investment platforms face four recurring engineering bottlenecks: (i) unlinked CSV exports lacking referential keys across scheme metadata, NAV time series, macro SIP statistics, and transaction ledgers; (ii) silent analytical errors such as forward-filling holiday NAVs, ignoring risk-free adjustments in alpha regressions, or mixing AMC-level and scheme-level AUM; (iii) inability to flag SIP drop-off cohorts without miscounting redemptions as inflows; and (iv) lack of automated end-to-end verification.</p>
 <ul>
-  <li><strong>Obj 1–2:</strong> Build an automated, idempotent Python ETL pipeline (<code>scripts/run_pipeline.py</code>, <code>src/main.py</code>) loading a 14-table SQLite star schema with enforced foreign keys and 0 orphan records.</li>
+  <li><strong>Obj 1–2:</strong> Build an automated, idempotent Python ETL pipeline (<code>scripts/etl_pipeline.py</code>, <code>src/main.py</code>) loading a 14-table SQLite star schema with enforced foreign keys and 0 orphan records.</li>
   <li><strong>Obj 3–4:</strong> Deliver an audited 19-chart EDA suite alongside standardized performance metrics (Daily Return, Calendar &amp; 252-day Trading CAGR, Sharpe, Sortino, Beta, CAPM Jensen Alpha, Drawdown, Scorecard, Tracking Error).</li>
   <li><strong>Obj 5–6:</strong> Quantify downside tail risk (95% VaR/CVaR), dynamic 90-day Rolling Sharpe, investor acquisition cohorts, SIP continuity (<code>&gt;= 6</code> SIP rule), strict-grade fund recommendations, and normalized equity sector HHI.</li>
   <li><strong>Obj 7–8:</strong> Prepare Power BI modeling assets, deliver complete final documentation (PDF &amp; 12-slide PPTX), implement feasible bonus analytics (B1–B5), and release cleanly on GitHub under tag <code>v1.0</code>.</li>
@@ -760,7 +761,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 
 <!-- PAGE 5: ETL PIPELINE ARCHITECTURE -->
 <h2 class="page-break">5. ETL Pipeline Architecture</h2>
-<p>The ETL subsystem is organized around centralized <code>pathlib.Path</code> resolution in <code>src/config/settings.py</code> (eliminating hardcoded drive strings) and orchestrated either via <code>scripts/etl_pipeline.py</code> or the unified master coordinator <code>scripts/run_pipeline.py</code>.</p>
+<p>The ETL subsystem is organized around centralized <code>pathlib.Path</code> resolution in <code>src/config/settings.py</code> (eliminating hardcoded drive strings) and orchestrated via <code>scripts/etl_pipeline.py</code>.</p>
 {_architecture_svg()}
 <h3>Stage-by-Stage Engineering Mechanics</h3>
 <ul>
@@ -773,7 +774,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 
 <!-- PAGE 6: DATABASE DESIGN -->
 <h2 class="page-break">6. SQLite Database Architecture &amp; SQL Verification</h2>
-<p><code>sql/schema.sql</code> defines a normalized 14-table star schema (<code>5</code> dimension tables, <code>9</code> fact tables) plus <code>7</code> analytical B-tree indexes. Loaded via SQLAlchemy <code>create_engine()</code> and <code>DataFrame.to_sql()</code> in <code>src/database/loader.py</code> with <code>PRAGMA foreign_keys = ON</code> enforced on every connection. Total loaded warehouse volume: <strong>93,888 rows</strong> with <strong>0 foreign key violations</strong>. Binary <code>bluestock_mf.db</code> is excluded from GitHub via <code>.gitignore</code> (<code>*.db</code>) and rebuilt on demand.</p>
+<p><code>sql/schema.sql</code> defines a normalized 14-table star schema (<code>5</code> dimension tables, <code>9</code> fact tables), <code>7</code> analytical B-tree indexes, and <code>3</code> analytical views. Loaded via SQLAlchemy <code>create_engine()</code> and <code>DataFrame.to_sql()</code> in <code>src/database/loader.py</code> with <code>PRAGMA foreign_keys = ON</code> enforced on every connection. Total loaded warehouse volume: <strong>93,888 rows</strong> with <strong>0 foreign key violations</strong>. Binary <code>data/db/bluestock_mf.db</code> is excluded from GitHub via <code>.gitignore</code> (<code>*.db</code>) and rebuilt on demand.</p>
 {db_table}
 
 <h3>Analytical Views &amp; Verified SQL Queries (<code>sql/queries.sql</code>)</h3>
@@ -782,7 +783,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 
 <!-- PAGE 7-10: EDA -->
 <h2 class="page-break">7. Exploratory Data Analysis (Part I — Market, AUM &amp; Categories)</h2>
-<p>Implemented in <code>src/analytics/eda.py</code> and <code>notebooks/EDA_Analysis.ipynb</code> (<code>32</code> cells, <code>0</code> errors), exporting <code>19</code> high-resolution charts under <code>reports/eda_charts/</code> and documenting 10 verified empirical findings in <code>reports/EDA_findings.md</code>:</p>
+<p>Implemented in <code>src/analytics/eda.py</code> and <code>notebooks/03_eda_analysis.ipynb</code> (<code>32</code> cells, <code>0</code> errors), exporting <code>19</code> high-resolution charts under <code>reports/outputs/eda_charts/</code> and documenting 10 verified empirical findings in <code>reports/outputs/EDA_findings.md</code>:</p>
 <ul>
   <li><strong>NAV Regime Dispersion:</strong> Across 34 Equity schemes, 2023 annual returns averaged +21.72% (median +19.21%) before median 2024 performance compressed to +8.21% with wider cross-fund dispersion (-14.85% to +74.56%). Debt funds sustained smooth single-digit progression.</li>
   <li><strong>AMC Scale Concentration:</strong> {top_amc['fund_house']} leads the 10 tracked AMCs at <strong>₹{top_amc['aum_crore']:,} crore</strong> (₹{top_amc['aum_lakh_crore']:.2f}L Cr, <strong>{top_amc['market_share_pct']:.2f}%</strong> share), up +106.61% from March 2022.</li>
@@ -816,17 +817,17 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 
 <!-- PAGE 11-13: PERFORMANCE ANALYTICS -->
 <h2 class="page-break">9. Mutual Fund Performance Methodology &amp; Annualisation Audit</h2>
-<p>Implemented in <code>src/analytics/</code> (<code>returns.py</code>, <code>risk_metrics.py</code>, <code>regression.py</code>, <code>drawdown.py</code>, <code>fund_scoring.py</code>, <code>benchmark_analysis.py</code>) and verified in <code>notebooks/Performance_Analytics.ipynb</code> (<code>30</code> cells, <code>0</code> errors).</p>
+<p>Implemented in <code>src/analytics/</code> (<code>returns.py</code>, <code>risk_metrics.py</code>, <code>regression.py</code>, <code>drawdown.py</code>, <code>fund_scoring.py</code>, <code>benchmark_analysis.py</code>) and verified in <code>notebooks/04_performance_analytics.ipynb</code> (<code>30</code> cells, <code>0</code> errors).</p>
 <ul>
   <li><strong>Daily Returns:</strong> <code>r_t = (NAV_t / NAV_{{t-1}}) - 1</code> computed within each <code>amfi_code</code> on sorted non-null positive NAV rows without forward-filling (<code>{m['ret_meta']['valid_return_rows']:,}</code> return observations; zero infinite values).</li>
-  <li><strong>Dual CAGR Convention Audit:</strong> Both calendar-elapsed years (<code>days / 365.25</code>) and trading-day annualisation (<code>(NAV_end / NAV_start)^(252 / trading_days) - 1</code>) are computed in <code>reports/cagr_comparison.csv</code>. Because NAV files include 260–262 weekdays/yr (785 weekday obs over 3 calendar years vs 756 NSE sessions), trading-day CAGRs run slightly more conservative (~0.6–0.8 pts lower on 3Y growth leaders) while keeping rankings identical.</li>
+  <li><strong>Dual CAGR Convention Audit:</strong> Both calendar-elapsed years (<code>days / 365.25</code>) and trading-day annualisation (<code>(NAV_end / NAV_start)^(252 / trading_days) - 1</code>) are computed in <code>reports/outputs/cagr_comparison.csv</code>. Because NAV files include 260–262 weekdays/yr (785 weekday obs over 3 calendar years vs 756 NSE sessions), trading-day CAGRs run slightly more conservative (~0.6–0.8 pts lower on 3Y growth leaders) while keeping rankings identical.</li>
   <li><strong>Sharpe &amp; Sortino Ratios (<code>Rf = 6.5%</code> proxy assumption):</strong> Daily <code>Rf_d = (1 + 0.065)^(1/252) - 1</code>; Sharpe = <code>(mean(r - Rf_d) / std(r)) * sqrt(252)</code>; Sortino divides mean daily excess return by downside deviation <code>sqrt((1/N) * sum(min(0, r - Rf_d)^2)) * sqrt(252)</code>.</li>
   <li><strong>Beta &amp; Alpha Methodology Audit (Nifty 100):</strong> <code>Beta = Cov(R_f, R_m) / Var(R_m)</code> via <code>scipy.stats.linregress</code>. We publish both market-model OLS intercept (<code>Annualized Alpha</code>) and CAPM risk-free-adjusted Jensen's Alpha (<code>CAPM Jensen Alpha = (mean(R_f - Rf_d) - Beta * mean(R_m - Rf_d)) * 252</code>). Notably, for low-beta Liquid Fund <code>120507</code> (<code>Beta = -0.0004</code>), raw OLS alpha of <code>{liq_ab['Annualized Alpha']*100:.2f}%</code> drops to risk-free-adjusted CAPM alpha of <strong>{liq_ab['CAPM Jensen Alpha (Annualized)']*100:.2f}%</strong>, whereas scorecard #1 <code>148567</code> achieves <strong>{mirae_ab['CAPM Jensen Alpha (Annualized)']*100:.2f}%</strong> CAPM alpha.</li>
 </ul>
 {cagr_table}
 
 <h2 class="page-break">10. Fund Scorecard, Maximum Drawdown &amp; Benchmark Comparison</h2>
-<p>Composite Scorecard weights combine <strong>30% 3Y CAGR</strong> + <strong>25% Sharpe Ratio</strong> + <strong>20% Annualized Alpha</strong> + <strong>15% Expense Ratio</strong> (lower is better) + <strong>10% Maximum Drawdown</strong> (less severe is better), normalizing rank #1 = <code>100.0</code> points across all <code>40</code> schemes (<code>reports/fund_scorecard.csv</code>). Drawdowns are strictly <code>&lt;= 0</code> (<code>max_drawdown = min((NAV / cummax(NAV)) - 1)</code>), with worst tail peak-to-trough loss at <strong>SBI Small Cap Fund Direct (-52.57%)</strong>.</p>
+<p>Composite Scorecard weights combine <strong>30% 3Y CAGR</strong> + <strong>25% Sharpe Ratio</strong> + <strong>20% Annualized Alpha</strong> + <strong>15% Expense Ratio</strong> (lower is better) + <strong>10% Maximum Drawdown</strong> (less severe is better), normalizing rank #1 = <code>100.0</code> points across all <code>40</code> schemes (<code>reports/outputs/fund_scorecard.csv</code>). Drawdowns are strictly <code>&lt;= 0</code> (<code>max_drawdown = min((NAV / cummax(NAV)) - 1)</code>), with worst tail peak-to-trough loss at <strong>SBI Small Cap Fund Direct (-52.57%)</strong>.</p>
 {sc_table}
 {_img_card(BENCHMARK_COMPARISON_PNG_PATH, "Figure 10: Top 5 Composite Scorecard Funds vs. Nifty 50 & Nifty 100 (3-Year Normalized Index, Base = 100)", 235)}
 <div class="avoid-break">
@@ -837,7 +838,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 <!-- PAGE 14-15: ADVANCED ANALYTICS -->
 <h2 class="page-break">11. Advanced Analytics: Risk, Cohorts, SIP Continuity, Recommender &amp; HHI</h2>
 <h3>11.1 Historical VaR (95%) &amp; Conditional VaR (CVaR 95%)</h3>
-<p>Evaluated across all <code>40</code> schemes (<code>reports/var_cvar_report.csv</code>). <code>VaR_95</code> equals the 5th percentile of daily returns and <code>CVaR_95</code> averages daily tail returns <code>&lt;= VaR_95</code> (also displayed as positive loss magnitudes <code>-return</code>). Small Cap Equity funds exhibit the steepest daily tail losses (<code>3.06%–3.25%</code> CVaR), while Liquid funds stay near <code>0.04%</code>.</p>
+<p>Evaluated across all <code>40</code> schemes (<code>reports/outputs/var_cvar_report.csv</code>). <code>VaR_95</code> equals the 5th percentile of daily returns and <code>CVaR_95</code> averages daily tail returns <code>&lt;= VaR_95</code> (also displayed as positive loss magnitudes <code>-return</code>). Small Cap Equity funds exhibit the steepest daily tail losses (<code>3.06%–3.25%</code> CVaR), while Liquid funds stay near <code>0.04%</code>.</p>
 {var_table}
 {_img_card(ROLLING_SHARPE_CHART_PATH, "Figure 11: Simplified Rolling 90-Day Sharpe Ratio Across 5 Risk-Grade Representatives (Rf = 0, min_periods = 90)", 235)}
 
@@ -853,7 +854,7 @@ def build_final_report_html(m: dict[str, Any]) -> str:
 <!-- PAGE 16: POWER BI DASHBOARD -->
 <h2 class="page-break">12–13. Power BI Dashboard Design, Data Model &amp; Status Audit</h2>
 <div class="warn-box">
-<strong>Evidence Flag — Missing Live PBIX &amp; Screenshots:</strong> While Power BI Desktop (<code>2.161.851.0</code> Store edition) is installed on Windows, <strong>no <code>.pbix</code> file (<code>dashboard/bluestock_mf_dashboard.pbix</code>), <code>reports/Dashboard.pdf</code>, or rendered PNG screenshots under <code>reports/dashboard_screenshots/</code> currently exist</strong> because Store Power BI Desktop exposes no CLI or headless COM/UI automation interface for automated binary <code>DataModel</code> serialization or automated screenshot export. Per audit rules, static Python visuals are never substituted or disguised as Power BI screenshots.
+<strong>Evidence Flag — Missing Live PBIX &amp; Screenshots:</strong> While Power BI Desktop (<code>2.161.851.0</code> Store edition) is installed on Windows, <strong>no populated <code>.pbix</code> file (<code>dashboard/bluestock_mf.pbix</code>), <code>reports/Dashboard.pdf</code>, or rendered PNG screenshots under <code>reports/dashboard_screenshots/</code> currently exist</strong> because Store Power BI Desktop exposes no CLI or headless COM/UI automation interface for automated binary <code>DataModel</code> serialization or automated screenshot export. Per audit rules, static Python visuals are never substituted or disguised as Power BI screenshots.
 </div>
 <h3>Prepared Star-Schema Toolkit &amp; Four-Page Blueprint</h3>
 <p>All underlying data engineering and BI logic required to assemble the interactive <code>.pbix</code> workbook immediately in Power BI Desktop GUI is complete and validated under <code>dashboard/</code>:</p>
@@ -888,12 +889,12 @@ def build_final_report_html(m: dict[str, Any]) -> str:
   <li><strong>Synthetic Dataset Characteristics:</strong> Daily NAV series exhibit near-zero linear correlation (<code>-0.0467</code> to <code>+0.0427</code>), and investor transactions simulate 17 months with sparse random spacing (<code>64.89</code>-day average SIP gap driving 97.80% <code>At-Risk</code> flags under the <code>&gt; 35</code>-day rule).</li>
   <li><strong>Benchmark &amp; AMC Coverage Boundaries:</strong> <code>3</code> schemes list benchmarks absent from the 7 indices in <code>10_benchmark_indices.csv</code> (evaluated on 37/40 schemes in SQL Query 5); <code>03_aum_by_fund_house.csv</code> covers 10 AMCs (<code>₹62.74L Cr</code>, <code>1,522</code> schemes) rather than the full Indian MF industry (<code>~₹81L Cr</code>).</li>
   <li><strong>Static Risk-Free &amp; Classification Rules:</strong> <code>Rf = 6.5%</code> is a static annual RBI repo-rate proxy assumption; HHI concentration tiers and strict 1:1 recommender mappings (<code>Low</code>/<code>Moderate</code>/<code>High</code>) are educational analytical labels, not regulatory SEBI classifications or financial advice.</li>
-  <li><strong>Dashboard &amp; Deployment Dependencies:</strong> Final binary serialization of <code>bluestock_mf_dashboard.pbix</code> requires manual opening/saving in Power BI Desktop GUI; optional Streamlit execution requires installing <code>streamlit</code>; SMTP sending is disabled pending production mail credentials.</li>
+  <li><strong>Dashboard &amp; Deployment Dependencies:</strong> Final binary serialization of <code>dashboard/bluestock_mf.pbix</code> requires manual opening/saving in Power BI Desktop GUI; optional Streamlit execution requires installing <code>streamlit</code>; SMTP sending is disabled pending production mail credentials.</li>
 </ul>
 
 <h2>17. Recommendations &amp; Future Scope</h2>
 <ul>
-  <li><strong>Interactive BI Assembly:</strong> Open Power BI Desktop GUI, point <code>pPreparedDataDir</code> to <code>dashboard/prepared_data/</code>, apply <code>dax_measures.dax</code>, save <code>dashboard/bluestock_mf_dashboard.pbix</code>, and publish to Power BI Service via organizational Pro workspace.</li>
+  <li><strong>Interactive BI Assembly:</strong> Open Power BI Desktop GUI, point <code>pPreparedDataDir</code> to <code>dashboard/prepared_data/</code>, apply <code>dax_measures.dax</code>, save <code>dashboard/bluestock_mf.pbix</code>, and publish to Power BI Service via organizational Pro workspace.</li>
   <li><strong>Live Production Ingestion:</strong> Register <code>scripts/live_nav_fetch.py</code> on Windows Task Scheduler / Linux cron (8:00 PM IST Mon–Fri) once scheme-code mappings align with live AMFI feeds.</li>
   <li><strong>Cohort Retention Intervention:</strong> Trigger automated UPI mandate reminders at Day 32 of SIP inactivity before crossing the 35-day At-Risk threshold.</li>
 </ul>
